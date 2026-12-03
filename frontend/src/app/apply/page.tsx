@@ -1,0 +1,171 @@
+"use client";
+
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { ArrowLeft, Building2, PhoneCall } from "lucide-react";
+import { Disclaimer } from "@/components/Disclaimer";
+import { LeadForm } from "@/components/apply/LeadForm";
+import { SelfVisitSummary } from "@/components/apply/SelfVisitSummary";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { api } from "@/lib/api";
+import { formatDigits, formatTaka } from "@/lib/format";
+import { useLanguage } from "@/lib/i18n";
+import { calculateEmi, LOAN_SCHEMES } from "@/lib/policy-store";
+import { getSavedSelectedLoanId, getSessionId } from "@/lib/session";
+import type { MasterDocument } from "@/lib/types";
+
+function ApplyContent() {
+  const { lang, t } = useLanguage();
+  const searchParams = useSearchParams();
+  const [sessionId, setSessionId] = useState("default-session");
+  const [loanId, setLoanId] = useState<string>(
+    searchParams.get("loan") || "brac-dabi"
+  );
+  const [loanAmount, setLoanAmount] = useState<number>(
+    Number(searchParams.get("amount")) || 100000
+  );
+  const [tenureMonths, setTenureMonths] = useState<number>(
+    Number(searchParams.get("tenure")) || 12
+  );
+  const [readyDocs, setReadyDocs] = useState<string[]>([]);
+  const [masterDocs, setMasterDocs] = useState<MasterDocument[]>([]);
+
+  useEffect(() => {
+    const sid = getSessionId();
+
+    api
+      .getMasterDocuments()
+      .then((res) => {
+        setSessionId(sid);
+        setMasterDocs(res.documents);
+      })
+      .catch(() => {});
+
+    api
+      .getProfile(sid)
+      .then((res) => {
+        setReadyDocs(res.available);
+        if (!searchParams.get("loan")) {
+          const saved = res.selected_loan_id || getSavedSelectedLoanId();
+          if (saved) setLoanId(saved);
+        }
+        if (res.profile.loan_amount && !searchParams.get("amount")) {
+          setLoanAmount(res.profile.loan_amount);
+        }
+        if (res.profile.tenure_months && !searchParams.get("tenure")) {
+          setTenureMonths(res.profile.tenure_months);
+        }
+      })
+      .catch(() => {});
+  }, [searchParams]);
+
+  const scheme =
+    LOAN_SCHEMES.find((s) => s.loan_id === loanId) ?? LOAN_SCHEMES[0];
+  const emi = calculateEmi(loanAmount, scheme.interest_rate, tenureMonths);
+
+  return (
+    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 space-y-6">
+      <div className="print-hidden flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-5">
+        <div className="space-y-1">
+          <Link
+            href="/dashboard"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-primary"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{t("ড্যাশবোর্ডে ফিরে যান", "Back to Dashboard")}</span>
+          </Link>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            {t("আবেদন ও পরবর্তী ধাপ বেছে নিন", "Apply & Choose Your Next Step")}
+          </h1>
+          <p className="text-sm text-slate-600 tabular-nums">
+            {lang === "en"
+              ? `${scheme.institution} (${scheme.product})`
+              : `${scheme.institution_bn} (${scheme.product_bn})`}{" "}
+            · {t("পরিমাণ", "Amount")}{" "}
+            <span className="font-medium text-slate-900">
+              {formatTaka(loanAmount, false, lang)}
+            </span>{" "}
+            · {t("মাসিক কিস্তি", "Monthly EMI")}{" "}
+            <span className="font-semibold text-primary">
+              {formatTaka(emi, false, lang)}
+            </span>{" "}
+            ({formatDigits(tenureMonths, lang)} {t("মাস", "mo")})
+          </p>
+        </div>
+
+        <select
+          aria-label={t("লোন স্কিম পরিবর্তন করুন", "Change loan scheme")}
+          value={scheme.loan_id}
+          onChange={(e) => setLoanId(e.target.value)}
+          className="h-10 rounded-lg border border-input bg-white px-3 text-xs font-medium text-slate-800"
+        >
+          {LOAN_SCHEMES.map((s) => (
+            <option key={s.loan_id} value={s.loan_id}>
+              {lang === "en"
+                ? `${s.institution} — ${s.product}`
+                : `${s.institution_bn} — ${s.product_bn}`}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <Tabs defaultValue="bank_contact" className="space-y-5">
+        <TabsList className="print-hidden grid w-full grid-cols-2 h-auto p-1">
+          <TabsTrigger value="bank_contact" className="h-10 gap-2 text-xs sm:text-sm">
+            <PhoneCall className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+              {t("ব্যাংক আমার সাথে যোগাযোগ করুক", "Have the Bank Contact Me")}
+            </span>
+          </TabsTrigger>
+          <TabsTrigger value="self_visit" className="h-10 gap-2 text-xs sm:text-sm">
+            <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{t("আমি নিজে ব্যাংকে যাব", "I Will Visit the Branch")}</span>
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="bank_contact">
+          <LeadForm
+            sessionId={sessionId}
+            loanId={scheme.loan_id}
+            institution={lang === "en" ? scheme.institution : scheme.institution_bn}
+            product={lang === "en" ? scheme.product : scheme.product_bn}
+            loanAmount={loanAmount}
+            readyDocuments={readyDocs}
+          />
+        </TabsContent>
+
+        <TabsContent value="self_visit">
+          <SelfVisitSummary
+            sessionId={sessionId}
+            scheme={scheme}
+            loanAmount={loanAmount}
+            tenureMonths={tenureMonths}
+            emi={emi}
+            readyDocIds={readyDocs}
+            masterDocuments={masterDocs}
+          />
+        </TabsContent>
+      </Tabs>
+
+      <Disclaimer />
+    </div>
+  );
+}
+
+function ApplyFallback() {
+  const { t } = useLanguage();
+  return (
+    <div className="mx-auto max-w-4xl px-4 py-10 text-sm text-slate-500">
+      {t("আবেদন পাতা লোড হচ্ছে...", "Loading application page...")}
+    </div>
+  );
+}
+
+export default function ApplyPage() {
+  return (
+    <Suspense fallback={<ApplyFallback />}>
+      <ApplyContent />
+    </Suspense>
+  );
+}

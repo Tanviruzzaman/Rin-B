@@ -1,0 +1,33 @@
+{
+  "name": "rinbondhu",
+  "private": true,
+  "workspaces": [
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=frontend",
+    "build": "npm run build --workspace=frontend",
+    "start": "npm run start --workspace=frontend",
+    "lint": "npm run lint --workspace=frontend"
+  },
+  "overrides": {
+    "@babel/preset-typescript": "7.29.7",
+    "@babel/plugin-transform-typescript": "7.29.7",
+    "@babel/plugin-transform-modules-commonjs": "7.29.7",
+    "@babel/helper-create-class-features-plugin": "7.29.7",
+    "@babel/helper-member-expression-to-functions": "7.29.7",
+    "@babel/helper-optimise-call-expression": "7.29.7",
+    "@babel/helper-replace-supers": "7.29.7",
+    "@babel/helper-annotate-as-pure": "7.29.7",
+    "@babel/helper-skip-transparent-expression-wrappers": "7.29.7",
+    "@babel/plugin-syntax-typescript": "7.29.7",
+    "@babel/plugin-syntax-jsx": "7.29.7",
+    "@babel/helper-plugin-utils": "7.29.7",
+    "@babel/helper-validator-option": "7.29.7",
+    "@babel/helper-validator-identifier": "7.29.7",
+    "@babel/helper-string-parser": "7.29.7",
+    "@babel/helper-globals": "7.29.7",
+    "@babel/helper-compilation-targets": "7.29.7",
+    "@babel/code-frame": "7.29.7"
+  }
+}

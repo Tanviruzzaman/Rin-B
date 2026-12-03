@@ -1,0 +1,14 @@
+fastapi
+uvicorn[standard]
+pydantic-settings
+python-multipart
+httpx
+qdrant-client
+onnxruntime
+tokenizers
+numpy
+google-genai
+groq
+supabase
+python-dotenv
+pytest
