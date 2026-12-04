@@ -814,7 +814,13 @@ interface SessionRecord {
   chat_turns: Array<{ user: string; rewritten: string }>;
 }
 
-const sessionStore = new Map<string, SessionRecord>();
+const globalStores = globalThis as typeof globalThis & {
+  __rinbondhuSessions?: Map<string, SessionRecord>;
+  __rinbondhuLeads?: StoredLead[];
+};
+
+const sessionStore: Map<string, SessionRecord> =
+  globalStores.__rinbondhuSessions ?? (globalStores.__rinbondhuSessions = new Map<string, SessionRecord>());
 
 export function getOrCreateSession(sessionId: string): SessionRecord {
   const existing = sessionStore.get(sessionId);
@@ -847,7 +853,7 @@ interface StoredLead extends LeadSummary {
   session_id: string;
 }
 
-const leadsStore: StoredLead[] = [
+const INITIAL_LEADS: StoredLead[] = [
   {
     id: "ld-1001",
     session_id: "seed-1",
@@ -924,6 +930,9 @@ const leadsStore: StoredLead[] = [
     created_at: "2026-12-02T08:30:00Z",
   },
 ];
+
+const leadsStore: StoredLead[] =
+  globalStores.__rinbondhuLeads ?? (globalStores.__rinbondhuLeads = [...INITIAL_LEADS]);
 
 export function listLeads(filters?: {
   institution?: string;

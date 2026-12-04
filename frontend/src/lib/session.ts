@@ -66,3 +66,114 @@ export function getSavedCompareLoanIds(): string[] {
     return [];
   }
 }
+
+export interface ChatHistoryMessage {
+  id: string;
+  role: "user" | "assistant";
+  text: string;
+  transcript?: string;
+  rewritten_query?: string | null;
+  sources?: Array<{
+    institution: string;
+    product: string;
+    section: string;
+    source_url: string;
+  }>;
+  suggestions?: string[];
+}
+
+export interface ChatHistoryProfile {
+  business_type: string | null;
+  monthly_income: number | null;
+  loan_amount: number | null;
+  tenure_months: number | null;
+}
+
+export interface ChatHistoryThread {
+  id: string;
+  title: string;
+  updatedAt: string;
+  messages: ChatHistoryMessage[];
+  profile: ChatHistoryProfile;
+}
+
+import type { LeadStatus, LeadSummary } from "./types";
+
+const CHAT_HISTORY_STORAGE_KEY = "rinbondhu_chat_history_v1";
+const SUBMITTED_LEADS_STORAGE_KEY = "rinbondhu_submitted_leads_v1";
+const LEAD_STATUS_OVERRIDES_KEY = "rinbondhu_lead_status_overrides_v1";
+
+export function createChatThreadId(): string {
+  return `chat-${generateUuid()}`;
+}
+
+export function loadChatHistory(): ChatHistoryThread[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(CHAT_HISTORY_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as ChatHistoryThread[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveChatHistory(threads: ChatHistoryThread[]): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(CHAT_HISTORY_STORAGE_KEY, JSON.stringify(threads.slice(0, 20)));
+  } catch {
+    // Ignore storage errors in restricted environments
+  }
+}
+
+export function loadSubmittedLeads(): LeadSummary[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(SUBMITTED_LEADS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as LeadSummary[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveSubmittedLead(lead: LeadSummary): void {
+  if (typeof window === "undefined") return;
+  try {
+    const existing = loadSubmittedLeads().filter((item) => item.id !== lead.id);
+    window.localStorage.setItem(
+      SUBMITTED_LEADS_STORAGE_KEY,
+      JSON.stringify([lead, ...existing].slice(0, 50))
+    );
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function loadLeadStatusOverrides(): Record<string, LeadStatus> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem(LEAD_STATUS_OVERRIDES_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? (parsed as Record<string, LeadStatus>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveLeadStatusOverride(leadId: string, status: LeadStatus): void {
+  if (typeof window === "undefined") return;
+  try {
+    const existing = loadLeadStatusOverrides();
+    window.localStorage.setItem(
+      LEAD_STATUS_OVERRIDES_KEY,
+      JSON.stringify({ ...existing, [leadId]: status })
+    );
+  } catch {
+    // Ignore storage errors
+  }
+}

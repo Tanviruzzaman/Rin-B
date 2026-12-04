@@ -1,23 +1,46 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { Menu, X } from "lucide-react";
+import { LogIn, LogOut, Menu, X } from "lucide-react";
+import { toast } from "sonner";
+import { useAuth } from "@/lib/auth";
 import { LanguageToggle, useLanguage } from "@/lib/i18n";
 
-const NAV_LINKS = [
+const CUSTOMER_NAV_LINKS = [
   { href: "/", bn: "হোম", en: "Home" },
-  { href: "/chat", bn: "চ্যাট ও ভয়েস", en: "Chat & Voice" },
-  { href: "/dashboard", bn: "লোন খুঁজুন", en: "Find Loans" },
+  { href: "/chat", bn: "AI লোন উপদেষ্টা", en: "AI Advisor" },
+  { href: "/dashboard", bn: "কিস্তি ও যোগ্যতা", en: "EMI & Eligibility" },
   { href: "/compare", bn: "তুলনা", en: "Compare" },
-  { href: "/lender", bn: "ফিল্ড পোর্টাল", en: "Lender Portal" },
+  { href: "/features", bn: "ব্যবহার নির্দেশিকা", en: "Guide" },
+];
+
+const ADMIN_NAV_LINKS = [
+  { href: "/", bn: "হোম", en: "Home" },
+  { href: "/chat", bn: "AI লোন উপদেষ্টা", en: "AI Advisor" },
+  { href: "/dashboard", bn: "কিস্তি ও যোগ্যতা", en: "EMI & Eligibility" },
+  { href: "/compare", bn: "তুলনা", en: "Compare" },
+  { href: "/lender", bn: "ফিল্ড পোর্টাল", en: "Field Portal" },
 ];
 
 export function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
+  const { user, isAdmin, signOut } = useAuth();
+
+  const navLinks = isAdmin ? ADMIN_NAV_LINKS : CUSTOMER_NAV_LINKS;
+
+  const handleSignOut = () => {
+    signOut();
+    setMobileOpen(false);
+    toast.success(t("সাইন আউট সম্পন্ন হয়েছে।", "Signed out."));
+    if (pathname?.startsWith("/lender")) {
+      router.push("/signin");
+    }
+  };
 
   return (
     <header className="print-hidden sticky top-0 z-40 border-b border-border bg-white/95 backdrop-blur-sm">
@@ -32,10 +55,10 @@ export function Navbar() {
 
         {/* Zone 2: Clean single-line text navigation links */}
         <nav
-          className="hidden md:flex items-center gap-6 lg:gap-7"
+          className="hidden md:flex items-center gap-4 lg:gap-5"
           aria-label={t("প্রধান নেভিগেশন", "Main navigation")}
         >
-          {NAV_LINKS.map((link) => {
+          {navLinks.map((link) => {
             const active =
               link.href === "/" ? pathname === "/" : pathname?.startsWith(link.href);
             return (
@@ -54,16 +77,33 @@ export function Navbar() {
           })}
         </nav>
 
-        {/* Zone 3: Language Toggle + Single primary action */}
+        {/* Zone 3: Language Toggle + Single Clean Auth Button */}
         <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
           <LanguageToggle />
 
-          <Link
-            href="/dashboard"
-            className="hidden sm:inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors duration-150 hover:bg-emerald-800 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-          >
-            {t("লোন যাচাই করুন", "Check Eligibility")}
-          </Link>
+          {user ? (
+            <div className="hidden sm:flex items-center gap-2.5 shrink-0">
+              <span className="text-xs font-medium text-slate-600 whitespace-nowrap max-w-[170px] truncate">
+                {lang === "en" ? user.name_en ?? user.name : user.name}
+              </span>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0 transition-colors"
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t("লগআউট", "Sign Out")}</span>
+              </button>
+            </div>
+          ) : (
+            <Link
+              href="/signin"
+              className="hidden sm:inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors duration-150 hover:bg-emerald-800 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            >
+              <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t("সাইন ইন", "Sign In")}</span>
+            </Link>
+          )}
 
           <button
             type="button"
@@ -82,7 +122,7 @@ export function Navbar() {
           className="md:hidden border-t border-border bg-white px-4 py-3 space-y-2"
           aria-label={t("মোবাইল নেভিগেশন", "Mobile navigation")}
         >
-          {NAV_LINKS.map((link) => {
+          {navLinks.map((link) => {
             const active =
               link.href === "/" ? pathname === "/" : pathname?.startsWith(link.href);
             return (
@@ -100,13 +140,47 @@ export function Navbar() {
               </Link>
             );
           })}
-          <Link
-            href="/dashboard"
-            onClick={() => setMobileOpen(false)}
-            className="block w-full rounded-lg bg-primary px-4 py-2.5 text-center text-sm font-semibold text-white"
-          >
-            {t("লোন যাচাই করুন", "Check Eligibility")}
-          </Link>
+
+          {isAdmin && (
+            <Link
+              href="/features"
+              onClick={() => setMobileOpen(false)}
+              className={`block rounded-lg px-3 py-2.5 text-sm font-medium ${
+                pathname === "/features"
+                  ? "bg-emerald-50 text-primary"
+                  : "text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              {t("ব্যবহার নির্দেশিকা", "Guide")}
+            </Link>
+          )}
+
+          <div className="border-t border-slate-100 pt-2">
+            {user ? (
+              <div className="flex items-center justify-between gap-2 px-1 py-1">
+                <span className="text-xs font-medium text-slate-700 truncate">
+                  {lang === "en" ? user.name_en ?? user.name : user.name}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700"
+                >
+                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t("লগআউট", "Sign Out")}</span>
+                </button>
+              </div>
+            ) : (
+              <Link
+                href="/signin"
+                onClick={() => setMobileOpen(false)}
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-emerald-800 transition-colors"
+              >
+                <LogIn className="h-4 w-4" aria-hidden="true" />
+                <span>{t("সাইন ইন", "Sign In")}</span>
+              </Link>
+            )}
+          </div>
         </nav>
       )}
     </header>

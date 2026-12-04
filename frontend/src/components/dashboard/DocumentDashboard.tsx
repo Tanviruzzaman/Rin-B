@@ -13,6 +13,7 @@ interface DocumentDashboardProps {
   readinessByLoan: Record<string, number>;
   loanLabelsById: Record<string, string>;
   candidateLoanIds: string[];
+  pendingCount?: number;
 }
 
 export function DocumentDashboard({
@@ -22,6 +23,7 @@ export function DocumentDashboard({
   readinessByLoan,
   loanLabelsById,
   candidateLoanIds,
+  pendingCount = 0,
 }: DocumentDashboardProps) {
   const { lang, t } = useLanguage();
 
@@ -71,7 +73,10 @@ export function DocumentDashboard({
           </div>
           {availableDocs.length === 0 ? (
             <p className="text-xs text-slate-500">
-              {t("এখনো কোনো প্রস্তুত কাগজ চিহ্নিত হয়নি।", "No available documents marked yet.")}
+              {t(
+                "উপরের তালিকা থেকে যেসব কাগজ আপনার কাছে আছে তা \"আছে\" চাপুন।",
+                "Mark \"Yes\" on documents you already have in the checklist above."
+              )}
             </p>
           ) : (
             <ul className="divide-y divide-slate-100 text-sm text-slate-800">
@@ -95,10 +100,15 @@ export function DocumentDashboard({
           </div>
           {missingDetails.length === 0 ? (
             <p className="text-xs text-slate-600">
-              {t(
-                "দারুণ! নির্বাচিত লোনগুলোর জন্য কোনো কাগজ বাকি নেই।",
-                "Great! All documents for candidate loans are covered."
-              )}
+              {pendingCount > 0
+                ? t(
+                    `বাকি ${formatDigits(pendingCount, lang)}টি কাগজের অবস্থা নির্বাচন করলে কী কী সংগ্রহ করতে হবে ও কীভাবে পাবেন তা এখানে দেখাবে।`,
+                    `Select availability for the remaining ${pendingCount} document(s) above to see what you need and how to get it.`
+                  )
+                : t(
+                    "দারুণ! নির্বাচিত লোনগুলোর জন্য প্রয়োজনীয় সব কাগজ প্রস্তুত আছে।",
+                    "Great! All documents for candidate loans are covered."
+                  )}
             </p>
           ) : (
             <ul className="divide-y divide-slate-100 space-y-2">

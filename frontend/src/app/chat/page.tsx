@@ -1,31 +1,70 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Send } from "lucide-react";
+import {
+  ArrowRight,
+  History,
+  MessageSquarePlus,
+  Send,
+  Trash2,
+} from "lucide-react";
 import { Disclaimer } from "@/components/Disclaimer";
 import { MessageList } from "@/components/chat/MessageList";
 import type { ChatMessageItem } from "@/components/chat/MessageBubble";
 import { VoiceButton } from "@/components/chat/VoiceButton";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
+import {
+  formatBanglaDate,
+  formatDigits,
+  formatTaka,
+  getBusinessTypeLabel,
+} from "@/lib/format";
 import { useLanguage } from "@/lib/i18n";
-import { getSessionId } from "@/lib/session";
+import {
+  createChatThreadId,
+  getSessionId,
+  loadChatHistory,
+  saveChatHistory,
+  type ChatHistoryProfile,
+  type ChatHistoryThread,
+} from "@/lib/session";
 
 const STARTER_TOPICS_BN = [
-  "ব্র্যাকের দাবি লোনের জন্য কী কী কাগজ লাগে?",
+  "আমার মুদি দোকান, মাসে ৩০ হাজার আয়, ১ লাখ টাকা লোন পেতে ব্র্যাক দাবি লোনের কী কী কাগজ লাগে?",
   "নারী উদ্যোক্তাদের জন্য ৬% সুদের লোন কীভাবে পাব?",
   "বাংলাদেশ ব্যাংকের ৭% সিএমএসএমই লোনের শর্ত কী?",
   "কৃষি বা হাঁস-মুরগির খামারের লোনে সুদের হার কত?",
 ];
 
 const STARTER_TOPICS_EN = [
-  "What documents are required for BRAC Dabi loan?",
+  "I have a grocery shop, earn 30k monthly, need 1 lakh loan — what documents are required for BRAC Dabi?",
   "How do women entrepreneurs get the 6% SME Foundation loan?",
   "What are the terms for Bangladesh Bank 7% CMSME loan?",
   "What is the interest rate for agricultural or poultry farm loans?",
 ];
+
+const EMPTY_PROFILE: ChatHistoryProfile = {
+  business_type: null,
+  monthly_income: null,
+  loan_amount: null,
+  tenure_months: null,
+};
+
+function mergeProfiles(
+  prev: ChatHistoryProfile,
+  incoming: ChatHistoryProfile
+): ChatHistoryProfile {
+  return {
+    business_type: incoming.business_type ?? prev.business_type,
+    monthly_income: incoming.monthly_income ?? prev.monthly_income,
+    loan_amount: incoming.loan_amount ?? prev.loan_amount,
+    tenure_months: incoming.tenure_months ?? prev.tenure_months,
+  };
+}
 
 export default function ChatPage() {
   const router = useRouter();
@@ -35,6 +74,24 @@ export default function ChatPage() {
   const [error, setError] = useState<string | null>(null);
   const [lastUserMessage, setLastUserMessage] = useState("");
   const [messages, setMessages] = useState<ChatMessageItem[]>([]);
+  const [extractedProfile, setExtractedProfile] =
+    useState<ChatHistoryProfile>(EMPTY_PROFILE);
+  const [consentForDashboard, setConsentForDashboard] = useState(true);
+  const [historyThreads, setHistoryThreads] = useState<ChatHistoryThread[]>([]);
+  const [activeThreadId, setActiveThreadId] = useState<string>("new-chat-initial");
+
+  useEffect(() => {
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      const saved = loadChatHistory();
+      setHistoryThreads(saved);
+      setActiveThreadId(createChatThreadId());
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const starterTopics = lang === "en" ? STARTER_TOPICS_EN : STARTER_TOPICS_BN;
 
@@ -50,10 +107,70 @@ export default function ChatPage() {
 
   const renderedMessages = [welcomeMessage, ...messages];
 
+  const persistThread = (
+    threadId: string,
+    nextMessages: ChatMessageItem[],
+    nextProfile: ChatHistoryProfile
+  ) => {
+    if (nextMessages.length === 0) return;
+    const firstUserMsg = nextMessages.find((m) => m.role === "user")?.text ?? "";
+    const title =
+      firstUserMsg.length > 52
+        ? `${firstUserMsg.slice(0, 52)}...`
+        : firstUserMsg || t("নতুন লোন চ্যাট", "New Loan Chat");
+
+    const updatedThread: ChatHistoryThread = {
+      id: threadId,
+      title,
+      updatedAt: new Date().toISOString(),
+      messages: nextMessages,
+      profile: nextProfile,
+    };
+
+    setHistoryThreads((prev) => {
+      const filtered = prev.filter((item) => item.id !== threadId);
+      const nextList = [updatedThread, ...filtered].slice(0, 20);
+      saveChatHistory(nextList);
+      return nextList;
+    });
+  };
+
+  const extractAndMergeProfile = async (
+    text: string,
+    threadId: string,
+    currentProfile: ChatHistoryProfile
+  ): Promise<ChatHistoryProfile> => {
+    try {
+      const res = await api.extractProfile({
+        message: text,
+        session_id: threadId,
+      });
+      const merged = mergeProfiles(currentProfile, {
+        business_type: res.profile.business_type
+          ? String(res.profile.business_type)
+          : null,
+        monthly_income: res.profile.monthly_income ?? null,
+        loan_amount: res.profile.loan_amount ?? null,
+        tenure_months: res.profile.tenure_months ?? null,
+      });
+      setExtractedProfile(merged);
+      return merged;
+    } catch {
+      return currentProfile;
+    }
+  };
+
   const sendTextQuestion = async (questionText: string) => {
-    const sessionId = getSessionId();
     const trimmed = questionText.trim();
     if (!trimmed || loading) return;
+
+    const threadId =
+      activeThreadId === "new-chat-initial"
+        ? createChatThreadId()
+        : activeThreadId;
+    if (threadId !== activeThreadId) {
+      setActiveThreadId(threadId);
+    }
 
     setError(null);
     setInput("");
@@ -64,30 +181,40 @@ export default function ChatPage() {
       role: "user",
       text: trimmed,
     };
-    setMessages((prev) => [...prev, userMsg]);
+    const withUser = [...messages, userMsg];
+    setMessages(withUser);
     setLoading(true);
 
     try {
-      const res = await api.chat({
-        message: trimmed,
-        session_id: sessionId,
-        tts: false,
-        lang,
-      });
+      const [chatRes, updatedProfile] = await Promise.all([
+        api.chat({
+          message: trimmed,
+          session_id: threadId,
+          tts: false,
+          lang,
+        }),
+        extractAndMergeProfile(trimmed, threadId, extractedProfile),
+      ]);
+
       const assistantMsg: ChatMessageItem = {
         id: `a-${Date.now()}`,
         role: "assistant",
-        text: res.answer,
-        rewritten_query: res.rewritten_query,
-        sources: res.sources,
-        suggestions: res.suggestions,
+        text: chatRes.answer,
+        rewritten_query: chatRes.rewritten_query,
+        sources: chatRes.sources,
+        suggestions: chatRes.suggestions,
       };
-      setMessages((prev) => [...prev, assistantMsg]);
+      const nextMessages = [...withUser, assistantMsg];
+      setMessages(nextMessages);
+      persistThread(threadId, nextMessages, updatedProfile);
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : t("উত্তর আনতে সমস্যা হয়েছে, আবার চেষ্টা করুন।", "Failed to get response, please try again.")
+          : t(
+              "উত্তর আনতে সমস্যা হয়েছে, আবার চেষ্টা করুন।",
+              "Failed to get response, please try again."
+            )
       );
     } finally {
       setLoading(false);
@@ -95,14 +222,32 @@ export default function ChatPage() {
   };
 
   const handleVoiceCapture = async (blob: Blob, browserTranscript?: string) => {
-    const sessionId = getSessionId();
     if (loading) return;
+    const threadId =
+      activeThreadId === "new-chat-initial"
+        ? createChatThreadId()
+        : activeThreadId;
+    if (threadId !== activeThreadId) {
+      setActiveThreadId(threadId);
+    }
+
     setError(null);
     setLoading(true);
 
     try {
-      const res = await api.voiceQuery(blob, sessionId, false, browserTranscript, lang);
+      const res = await api.voiceQuery(
+        blob,
+        threadId,
+        false,
+        browserTranscript,
+        lang
+      );
       setLastUserMessage(res.transcript);
+      const updatedProfile = await extractAndMergeProfile(
+        res.transcript,
+        threadId,
+        extractedProfile
+      );
       const userMsg: ChatMessageItem = {
         id: `u-${Date.now()}`,
         role: "user",
@@ -117,35 +262,203 @@ export default function ChatPage() {
         sources: res.sources,
         suggestions: res.suggestions,
       };
-      setMessages((prev) => [...prev, userMsg, assistantMsg]);
+      const nextMessages = [...messages, userMsg, assistantMsg];
+      setMessages(nextMessages);
+      persistThread(threadId, nextMessages, updatedProfile);
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : t("ভয়েস বার্তা প্রক্রিয়া করা যায়নি।", "Voice message could not be processed.")
+          : t(
+              "ভয়েস বার্তা প্রক্রিয়া করা যায়নি।",
+              "Voice message could not be processed."
+            )
       );
     } finally {
       setLoading(false);
     }
   };
 
-  const handleGoToDashboardWithProfile = async () => {
-    const sessionId = getSessionId();
-    if (lastUserMessage) {
-      try {
-        await api.extractProfile({ message: lastUserMessage, session_id: sessionId });
-      } catch {
-        // Proceed even if no profile info in last message
-      }
-    }
-    router.push("/dashboard");
+  const handleStartNewChat = () => {
+    setActiveThreadId(createChatThreadId());
+    setMessages([]);
+    setExtractedProfile(EMPTY_PROFILE);
+    setLastUserMessage("");
+    setError(null);
+    setInput("");
   };
 
+  const handleSelectThread = (thread: ChatHistoryThread) => {
+    setActiveThreadId(thread.id);
+    setMessages(thread.messages);
+    setExtractedProfile(thread.profile ?? EMPTY_PROFILE);
+    const lastUser = [...thread.messages].reverse().find((m) => m.role === "user");
+    setLastUserMessage(lastUser?.text ?? "");
+    setError(null);
+  };
+
+  const handleDeleteThread = (threadId: string) => {
+    setHistoryThreads((prev) => {
+      const next = prev.filter((item) => item.id !== threadId);
+      saveChatHistory(next);
+      return next;
+    });
+    if (activeThreadId === threadId) {
+      handleStartNewChat();
+    }
+  };
+
+  const handleGoToDashboardWithProfile = async () => {
+    const sessionId = getSessionId();
+
+    if (!consentForDashboard) {
+      router.push("/dashboard");
+      return;
+    }
+
+    const summaryChunks: string[] = [];
+    if (extractedProfile.business_type) {
+      summaryChunks.push(
+        getBusinessTypeLabel(extractedProfile.business_type, "bn")
+      );
+    }
+    if (extractedProfile.monthly_income) {
+      summaryChunks.push(`মাসে ${extractedProfile.monthly_income} টাকা আয়`);
+    }
+    if (extractedProfile.loan_amount) {
+      summaryChunks.push(`${extractedProfile.loan_amount} টাকা লোন চাই`);
+    }
+    if (extractedProfile.tenure_months) {
+      summaryChunks.push(`${extractedProfile.tenure_months} মাস`);
+    }
+
+    const syncText = summaryChunks.join(", ") || lastUserMessage;
+    if (syncText) {
+      try {
+        await api.extractProfile({ message: syncText, session_id: sessionId });
+      } catch {
+        // Proceed with URL params even if sync call fails
+      }
+    }
+
+    const params = new URLSearchParams();
+    if (extractedProfile.business_type) {
+      params.set("business", String(extractedProfile.business_type));
+    }
+    if (extractedProfile.monthly_income) {
+      params.set("income", String(extractedProfile.monthly_income));
+    }
+    if (extractedProfile.loan_amount) {
+      params.set("amount", String(extractedProfile.loan_amount));
+    }
+    if (extractedProfile.tenure_months) {
+      params.set("tenure", String(extractedProfile.tenure_months));
+    }
+
+    const qs = params.toString();
+    router.push(qs ? `/dashboard?${qs}` : "/dashboard");
+  };
+
+  const hasExtractedInfo = Boolean(
+    extractedProfile.business_type ||
+      extractedProfile.monthly_income ||
+      extractedProfile.loan_amount ||
+      extractedProfile.tenure_months
+  );
+
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-      <div className="grid gap-6 lg:grid-cols-12">
-        <section className="lg:col-span-8 flex h-[74vh] min-h-[520px] flex-col rounded-xl border border-slate-200 bg-white overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/70 px-4 py-3 sm:px-6">
+    <div className="mx-auto max-w-[1360px] px-4 py-6 sm:px-6">
+      <div className="grid gap-5 lg:grid-cols-12 items-start">
+        {/* Left Sidebar: Chat History */}
+        <aside className="lg:col-span-3 order-2 lg:order-1">
+          <div className="rounded-2xl border border-emerald-200/80 bg-white p-4 shadow-xs space-y-3.5">
+            <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+              <History className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
+              <h2 className="text-sm font-bold text-slate-900">
+                {t("আগের চ্যাটের ইতিহাস", "Previous Chat History")}
+              </h2>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleStartNewChat}
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-emerald-100 cursor-pointer"
+            >
+              <MessageSquarePlus className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{t("নতুন লোন চ্যাট শুরু করুন", "Start New Loan Chat")}</span>
+            </button>
+
+            {historyThreads.length === 0 ? (
+              <p className="px-1 py-2 text-xs leading-relaxed text-slate-600">
+                {t(
+                  "এখনো কোনো আগের চ্যাট নেই। প্রশ্ন করলে লোনের তথ্যসহ চ্যাট এখানে সংরক্ষিত হবে।",
+                  "No previous chats yet. Ask a question to save your conversation and loan details here."
+                )}
+              </p>
+            ) : (
+              <div className="max-h-[52vh] space-y-2 overflow-y-auto pr-0.5">
+                {historyThreads.map((thread) => {
+                  const isActive = thread.id === activeThreadId;
+                  const infoParts: string[] = [];
+                  if (thread.profile?.business_type) {
+                    infoParts.push(
+                      getBusinessTypeLabel(thread.profile.business_type, lang)
+                    );
+                  }
+                  if (thread.profile?.loan_amount) {
+                    infoParts.push(
+                      formatTaka(thread.profile.loan_amount, false, lang)
+                    );
+                  }
+
+                  return (
+                    <div
+                      key={thread.id}
+                      className={`group flex items-start gap-2 rounded-xl border p-3 transition-colors ${
+                        isActive
+                          ? "border-primary bg-emerald-50/70"
+                          : "border-slate-200/80 bg-[#f8fbf9] hover:border-emerald-200 hover:bg-emerald-50/30"
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => handleSelectThread(thread)}
+                        className="min-w-0 flex-1 text-left cursor-pointer"
+                      >
+                        <p className="line-clamp-2 text-xs font-semibold text-slate-800">
+                          {thread.title}
+                        </p>
+                        {infoParts.length > 0 && (
+                          <p className="mt-1 truncate text-xs font-medium text-primary tabular-nums">
+                            {infoParts.join(" · ")}
+                          </p>
+                        )}
+                        <p className="mt-1 text-[12px] text-slate-500 tabular-nums">
+                          {formatBanglaDate(thread.updatedAt, lang)} ·{" "}
+                          {formatDigits(thread.messages.length, lang)}{" "}
+                          {t("বার্তা", "msgs")}
+                        </p>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteThread(thread.id)}
+                        className="rounded-md p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 transition-colors shrink-0 cursor-pointer"
+                        aria-label={t("চ্যাট মুছে ফেলুন", "Delete chat")}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </aside>
+
+        {/* Center: Main Chat & Voice Panel */}
+        <section className="lg:col-span-6 order-1 lg:order-2 flex h-[76vh] min-h-[540px] flex-col rounded-2xl border border-slate-200/90 bg-white shadow-xs overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3.5 sm:px-6">
             <div>
               <h1 className="text-base font-bold text-slate-900">
                 {t("বাংলা লোন ও কাগজপত্র উপদেষ্টা", "Loan & Document Policy Advisor")}
@@ -160,7 +473,7 @@ export default function ChatPage() {
             <button
               type="button"
               onClick={handleGoToDashboardWithProfile}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-emerald-100 transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-emerald-100 transition-colors whitespace-nowrap cursor-pointer"
             >
               <span>{t("লোন ম্যাচিংয়ে যান", "Go to Loan Matcher")}</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -174,7 +487,10 @@ export default function ChatPage() {
           />
 
           {error && (
-            <div role="alert" className="mx-4 mb-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">
+            <div
+              role="alert"
+              className="mx-4 mb-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700"
+            >
               {error}
             </div>
           )}
@@ -199,7 +515,7 @@ export default function ChatPage() {
                   "লোন, সুদের হার বা কাগজপত্র সম্পর্কে বাংলায় লিখুন...",
                   "Ask about loan rates, eligibility, or documents..."
                 )}
-                className="h-11 flex-1"
+                className="h-11 flex-1 bg-[#f8fbf9]"
                 disabled={loading}
               />
               <VoiceButton onAudioCaptured={handleVoiceCapture} disabled={loading} />
@@ -216,50 +532,116 @@ export default function ChatPage() {
           </form>
         </section>
 
-        <aside className="lg:col-span-4 space-y-4">
-          <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
-            <h2 className="text-sm font-bold text-slate-900">
+        {/* Right Sidebar: Extracted Loan Info + Consent + Popular Questions */}
+        <aside className="lg:col-span-3 order-3 space-y-4">
+          {/* Card 1: Chat Loan Info & Consent */}
+          <div className="rounded-2xl border border-emerald-200 bg-white p-5 shadow-xs space-y-4">
+            <div className="space-y-1 border-b border-slate-100 pb-3">
+              <h2 className="text-base font-bold text-slate-900">
+                {t("চ্যাটের লোনের তথ্য ও অনুমতি", "Chat Loan Details & Consent")}
+              </h2>
+              <p className="text-xs leading-relaxed text-slate-600">
+                {t(
+                  "অনুমতি দিয়ে ড্যাশবোর্ডে তথ্য দেখুন ও আবেদন করুন।",
+                  "Grant permission to view these details on the dashboard and apply."
+                )}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-x-3 gap-y-3.5">
+              <div>
+                <p className="text-xs text-slate-500">{t("ব্যবসা", "Business")}</p>
+                <p className="mt-0.5 text-sm font-bold text-slate-900">
+                  {extractedProfile.business_type
+                    ? getBusinessTypeLabel(extractedProfile.business_type, lang)
+                    : t("নির্ধারিত নয়", "Not set")}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">
+                  {t("মাসিক আয়", "Monthly Income")}
+                </p>
+                <p className="mt-0.5 text-sm font-bold text-slate-900 tabular-nums">
+                  {extractedProfile.monthly_income
+                    ? formatTaka(extractedProfile.monthly_income, false, lang)
+                    : t("নির্ধারিত নয়", "Not set")}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">
+                  {t("লোনের পরিমাণ", "Loan Amount")}
+                </p>
+                <p className="mt-0.5 text-sm font-bold text-primary tabular-nums">
+                  {extractedProfile.loan_amount
+                    ? formatTaka(extractedProfile.loan_amount, false, lang)
+                    : t("নির্ধারিত নয়", "Not set")}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">{t("সময়কাল", "Tenure")}</p>
+                <p className="mt-0.5 text-sm font-bold text-slate-900 tabular-nums">
+                  {extractedProfile.tenure_months
+                    ? `${formatDigits(extractedProfile.tenure_months, lang)} ${t("মাস", "mo")}`
+                    : t("নির্ধারিত নয়", "Not set")}
+                </p>
+              </div>
+            </div>
+
+            <label className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-[#f6faf7] p-3 cursor-pointer">
+              <Checkbox
+                checked={consentForDashboard}
+                onCheckedChange={(checked) =>
+                  setConsentForDashboard(checked === true)
+                }
+                className="mt-0.5"
+              />
+              <span className="text-xs leading-relaxed text-slate-700">
+                {t(
+                  "এই তথ্য ড্যাশবোর্ডে দেখানো ও আবার আবেদনের অনুমতি দিচ্ছি।",
+                  "I allow showing these details in the dashboard and applying again."
+                )}
+              </span>
+            </label>
+
+            {!consentForDashboard && hasExtractedInfo && (
+              <p className="text-xs text-amber-700">
+                {t(
+                  "অনুমতি ছাড়া চ্যাটের তথ্য ড্যাশবোর্ডে পাঠানো হবে না।",
+                  "Without consent, chat loan details will not be transferred to the dashboard."
+                )}
+              </p>
+            )}
+
+            <Button
+              type="button"
+              onClick={handleGoToDashboardWithProfile}
+              className="w-full h-11 rounded-xl bg-primary text-sm font-semibold text-white hover:bg-emerald-800 cursor-pointer"
+            >
+              <span>
+                {t("ড্যাশবোর্ডে দেখুন ও আবেদন", "View on Dashboard & Apply")}
+              </span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </div>
+
+          {/* Card 2: Popular Verified Questions */}
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs space-y-3">
+            <h2 className="text-base font-bold text-slate-900">
               {t("জনপ্রিয় ও যাচাইকৃত প্রশ্ন", "Popular Verified Questions")}
             </h2>
-            <p className="text-xs text-slate-600">
-              {t(
-                "যেকোনো একটি প্রশ্নে ক্লিক করে নীতিমালা ভিত্তিক উত্তর দেখুন:",
-                "Click any topic below to view policy-backed answers:"
-              )}
-            </p>
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {starterTopics.map((topic) => (
                 <button
                   key={topic}
                   type="button"
                   disabled={loading}
                   onClick={() => sendTextQuestion(topic)}
-                  className="block w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2.5 text-left text-xs font-medium text-slate-800 transition-colors hover:border-primary/40 hover:bg-emerald-50/60 hover:text-primary"
+                  className="block w-full rounded-xl border border-slate-200 bg-[#f7faf8] px-3.5 py-2.5 text-left text-xs font-medium leading-relaxed text-slate-800 transition-colors hover:border-primary/40 hover:bg-emerald-50/70 hover:text-primary cursor-pointer"
                 >
                   {topic}
                 </button>
               ))}
             </div>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
-            <h2 className="text-sm font-bold text-slate-900">
-              {t("ব্যবসার তথ্য দিয়ে কিস্তি দেখবেন?", "Want to check EMI for your business?")}
-            </h2>
-            <p className="text-xs leading-relaxed text-slate-600">
-              {t(
-                "উদাহরণ: \"আমার মুদি দোকান, মাসে ৩০ হাজার আয়, ১ লাখ লোন লাগবে\"—লিখে লোন ম্যাচিং ড্যাশবোর্ডে সরাসরি উপযুক্ত লোন দেখুন।",
-                "Example: \"I run a grocery shop, earn 30k monthly, need 1 lakh loan\"—use the Loan Matcher to compute exact EMIs."
-              )}
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => router.push("/dashboard")}
-              className="w-full h-10 text-xs font-semibold"
-            >
-              {t("ড্যাশবোর্ডে লোন ম্যাচিং খুলুন", "Open Loan Matcher")}
-            </Button>
           </div>
 
           <Disclaimer compact />

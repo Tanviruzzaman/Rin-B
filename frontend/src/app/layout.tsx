@@ -5,6 +5,7 @@ import { Navbar } from "@/components/Navbar";
 import { OfferBanner } from "@/components/OfferBanner";
 import { Toaster } from "@/components/ui/sonner";
 import { LanguageProvider } from "@/lib/i18n";
+import { AuthProvider } from "@/lib/auth";
 import "./globals.css";
 
 const bangla = Noto_Sans_Bengali({
@@ -38,11 +39,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         className={`${bangla.variable} ${display.variable} ${mono.variable} min-h-screen flex flex-col font-sans antialiased bg-background text-foreground`}
       >
         <LanguageProvider>
-          <Navbar />
-          <OfferBanner />
-          <main className="flex-1">{children}</main>
-          <Footer />
-          <Toaster position="top-right" />
+          <AuthProvider>
+            <Navbar />
+            <OfferBanner />
+            <main className="flex-1">{children}</main>
+            <Footer />
+            <Toaster position="top-right" />
+          </AuthProvider>
         </LanguageProvider>
       </body>
     </html>

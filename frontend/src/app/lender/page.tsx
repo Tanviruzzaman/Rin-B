@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { RefreshCw, Search } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, Lock, RefreshCw, Search, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,8 +24,14 @@ import {
   getContactModeLabel,
   getLeadStatusLabel,
 } from "@/lib/format";
+import { useAuth } from "@/lib/auth";
 import { useLanguage } from "@/lib/i18n";
-import { LOAN_SCHEMES } from "@/lib/policy-store";
+import { listLeads, LOAN_SCHEMES } from "@/lib/policy-store";
+import {
+  loadLeadStatusOverrides,
+  loadSubmittedLeads,
+  saveLeadStatusOverride,
+} from "@/lib/session";
 import type { LeadStatus, LeadSummary } from "@/lib/types";
 
 const INSTITUTIONS = [
@@ -36,55 +43,93 @@ const INSTITUTIONS = [
   "Bangladesh Krishi Bank",
 ];
 
+function mergeLeadsWithLocal(
+  baseLeads: LeadSummary[],
+  filters: { institution: string; status: string; contact_mode: string }
+): LeadSummary[] {
+  const overrides = loadLeadStatusOverrides();
+  const localSubmitted = loadSubmittedLeads();
+  const byId = new Map<string, LeadSummary>();
+
+  for (const item of [...localSubmitted, ...baseLeads]) {
+    if (!byId.has(item.id)) {
+      byId.set(item.id, {
+        ...item,
+        status: overrides[item.id] ?? item.status,
+      });
+    }
+  }
+
+  return Array.from(byId.values()).filter((lead) => {
+    if (filters.institution !== "all" && lead.institution !== filters.institution) {
+      return false;
+    }
+    if (filters.status !== "all" && lead.status !== filters.status) {
+      return false;
+    }
+    if (filters.contact_mode !== "all" && lead.contact_mode !== filters.contact_mode) {
+      return false;
+    }
+    return true;
+  });
+}
+
 export default function LenderDashboardPage() {
   const { lang, t } = useLanguage();
-  const [leads, setLeads] = useState<LeadSummary[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { isAdmin } = useAuth();
   const [institution, setInstitution] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [contactModeFilter, setContactModeFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [leads, setLeads] = useState<LeadSummary[]>(() => listLeads());
+  const [refreshing, setRefreshing] = useState(false);
 
-  const fetchLeads = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await api.listLeads({
+  const fetchLeads = useCallback(
+    async (manual = false) => {
+      if (!isAdmin) return;
+      if (manual) setRefreshing(true);
+      const filters = {
         institution,
         status: statusFilter,
         contact_mode: contactModeFilter,
-      });
-      setLeads(res.leads);
-    } catch {
-      toast.error(t("লিড তালিকা লোড করা যায়নি।", "Could not load lead list."));
-    } finally {
-      setLoading(false);
-    }
-  }, [institution, statusFilter, contactModeFilter, t]);
+      };
+      try {
+        const res = await api.listLeads(filters);
+        setLeads(mergeLeadsWithLocal(res.leads, filters));
+      } catch {
+        setLeads(mergeLeadsWithLocal(listLeads(filters), filters));
+        if (manual) {
+          toast.error(t("সার্ভার থেকে হালনাগাদ আনা যায়নি, স্থানীয় তালিকা দেখানো হচ্ছে।", "Could not reach server; showing local records."));
+        }
+      } finally {
+        if (manual) setRefreshing(false);
+      }
+    },
+    [isAdmin, institution, statusFilter, contactModeFilter, t]
+  );
 
   useEffect(() => {
+    if (!isAdmin) return;
     let active = true;
+    const filters = {
+      institution,
+      status: statusFilter,
+      contact_mode: contactModeFilter,
+    };
     api
-      .listLeads({
-        institution,
-        status: statusFilter,
-        contact_mode: contactModeFilter,
-      })
+      .listLeads(filters)
       .then((res) => {
         if (!active) return;
-        setLeads(res.leads);
-        setLoading(false);
+        setLeads(mergeLeadsWithLocal(res.leads, filters));
       })
       .catch(() => {
         if (!active) return;
-        toast.error(
-          lang === "en" ? "Could not load lead list." : "লিড তালিকা লোড করা যায়নি।"
-        );
-        setLoading(false);
+        setLeads(mergeLeadsWithLocal(listLeads(filters), filters));
       });
     return () => {
       active = false;
     };
-  }, [institution, statusFilter, contactModeFilter, lang]);
+  }, [isAdmin, institution, statusFilter, contactModeFilter]);
 
   const localizeDistrict = useCallback(
     (district: string) => {
@@ -122,17 +167,67 @@ export default function LenderDashboardPage() {
   }, [leads]);
 
   const handleStatusChange = async (leadId: string, newStatus: LeadStatus) => {
+    saveLeadStatusOverride(leadId, newStatus);
+    setLeads((prev) =>
+      prev.map((l) => (l.id === leadId ? { ...l, status: newStatus } : l))
+    );
+    const label = getLeadStatusLabel(newStatus, lang);
     try {
       const res = await api.updateLeadStatus(leadId, newStatus);
       setLeads((prev) => prev.map((l) => (l.id === leadId ? res.lead : l)));
-      const label = getLeadStatusLabel(newStatus, lang);
-      toast.success(
-        t(`স্ট্যাটাস "${label}" হিসেবে আপডেট হয়েছে।`, `Status updated to "${label}".`)
-      );
     } catch {
-      toast.error(t("স্ট্যাটাস আপডেট করা যায়নি।", "Could not update status."));
+      // Local override already persisted for serverless cold-start cases
     }
+    toast.success(
+      t(`স্ট্যাটাস "${label}" হিসেবে আপডেট হয়েছে।`, `Status updated to "${label}".`)
+    );
   };
+
+  if (!isAdmin) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-14 sm:px-6">
+        <div className="rounded-2xl border border-slate-200 bg-white p-8 space-y-6">
+          <div className="flex items-center gap-3">
+            <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-primary">
+              <Lock className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-xs font-medium text-slate-500">
+                {t("সুরক্ষিত পোর্টাল · শুধুমাত্র অ্যাডমিন", "Restricted Portal · Admin Only")}
+              </p>
+              <h1 className="text-xl font-bold text-slate-900">
+                {t("ফিল্ড পোর্টালে প্রবেশের জন্য অ্যাডমিন সাইন ইন প্রয়োজন", "Admin Sign-In Required for Field Portal")}
+              </h1>
+            </div>
+          </div>
+
+          <p className="text-sm leading-relaxed text-slate-600">
+            {t(
+              "যাচাইকৃত ঋণগ্রহীতা লিড ড্যাশবোর্ড শুধুমাত্র ব্যাংক ও এনজিও অ্যাডমিনদের জন্য নির্ধারিত। সাধারণ গ্রাহকরা এই অংশ দেখতে পারবেন না।",
+              "The Verified Borrower Lead Dashboard is restricted to authorized bank/NGO Admin accounts. Regular customer accounts cannot view lead queues."
+            )}
+          </p>
+
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <Link
+              href="/signin?next=/lender"
+              className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-5 text-xs font-semibold text-white hover:bg-emerald-800 transition-colors"
+            >
+              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+              <span>{t("অ্যাডমিন সাইন ইন পাতায় যান", "Sign In as Admin")}</span>
+            </Link>
+            <Link
+              href="/dashboard"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t("কিস্তি ও যোগ্যতা ড্যাশবোর্ডে ফিরুন", "Back to EMI & Eligibility")}</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 space-y-6">
@@ -153,11 +248,14 @@ export default function LenderDashboardPage() {
         <Button
           type="button"
           variant="outline"
-          onClick={fetchLeads}
-          disabled={loading}
+          onClick={() => void fetchLeads(true)}
+          disabled={refreshing}
           className="h-10 px-4 text-xs font-semibold"
         >
-          <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+          <RefreshCw
+            className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
+            aria-hidden="true"
+          />
           <span>{t("তালিকা রিফ্রেশ", "Refresh Leads")}</span>
         </Button>
       </div>
@@ -217,8 +315,10 @@ export default function LenderDashboardPage() {
           aria-label={t("প্রতিষ্ঠান ফিল্টার", "Filter by institution")}
           value={institution}
           onChange={(e) => {
-            setLoading(true);
-            setInstitution(e.target.value);
+            const next = e.target.value;
+            setInstitution(next);
+            const filters = { institution: next, status: statusFilter, contact_mode: contactModeFilter };
+            setLeads(mergeLeadsWithLocal(listLeads(filters), filters));
           }}
           className="h-10 rounded-lg border border-input bg-white px-3 text-xs font-medium text-slate-800"
         >
@@ -233,8 +333,10 @@ export default function LenderDashboardPage() {
           aria-label={t("যোগাযোগ মাধ্যম ফিল্টার", "Filter by contact mode")}
           value={contactModeFilter}
           onChange={(e) => {
-            setLoading(true);
-            setContactModeFilter(e.target.value);
+            const next = e.target.value;
+            setContactModeFilter(next);
+            const filters = { institution, status: statusFilter, contact_mode: next };
+            setLeads(mergeLeadsWithLocal(listLeads(filters), filters));
           }}
           className="h-10 rounded-lg border border-input bg-white px-3 text-xs font-medium text-slate-800"
         >
@@ -247,8 +349,10 @@ export default function LenderDashboardPage() {
           aria-label={t("স্ট্যাটাস ফিল্টার", "Filter by status")}
           value={statusFilter}
           onChange={(e) => {
-            setLoading(true);
-            setStatusFilter(e.target.value);
+            const next = e.target.value;
+            setStatusFilter(next);
+            const filters = { institution, status: next, contact_mode: contactModeFilter };
+            setLeads(mergeLeadsWithLocal(listLeads(filters), filters));
           }}
           className="h-10 rounded-lg border border-input bg-white px-3 text-xs font-medium text-slate-800"
         >
@@ -261,11 +365,7 @@ export default function LenderDashboardPage() {
 
       {/* High-density Data Table (No phone/NID in list views) */}
       <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-        {loading ? (
-          <div className="p-8 text-center text-sm text-slate-500">
-            {t("লিড তালিকা লোড হচ্ছে...", "Loading lead records...")}
-          </div>
-        ) : filteredLeads.length === 0 ? (
+        {filteredLeads.length === 0 ? (
           <div className="p-8 text-center space-y-2">
             <p className="text-sm font-medium text-slate-800">
               {t(

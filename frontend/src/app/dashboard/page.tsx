@@ -1,12 +1,19 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, RotateCcw } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  FileCheck2,
+  MessageSquareText,
+  RotateCcw,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Disclaimer } from "@/components/Disclaimer";
 import { DocumentDashboard } from "@/components/dashboard/DocumentDashboard";
-import { DocumentQuestion } from "@/components/dashboard/DocumentQuestion";
+import { DocumentChecklist } from "@/components/dashboard/DocumentQuestion";
 import { LoanCard } from "@/components/dashboard/LoanCard";
 import { ProfileForm } from "@/components/dashboard/ProfileForm";
 import { Button } from "@/components/ui/button";
@@ -18,7 +25,13 @@ import {
   getBusinessTypeLabel,
 } from "@/lib/format";
 import { useLanguage } from "@/lib/i18n";
-import { LOAN_SCHEMES } from "@/lib/policy-store";
+import {
+  buildDocumentQuestions,
+  computeSessionReadinessMap,
+  DOCUMENTS_MASTER,
+  LOAN_SCHEMES,
+  matchLoansForProfile,
+} from "@/lib/policy-store";
 import {
   getSessionId,
   saveCompareLoanIds,
@@ -35,6 +48,32 @@ import type {
 
 type JourneyStep = "profile" | "documents" | "suggestions";
 
+function computeMissingDetailsLocal(
+  statuses: Record<string, DocumentStatus>,
+  targetLoanIds: string[]
+): MissingDocumentDetail[] {
+  const relevantLoanIds =
+    targetLoanIds.length > 0
+      ? targetLoanIds
+      : LOAN_SCHEMES.map((s) => s.loan_id);
+
+  return DOCUMENTS_MASTER.filter((doc) => {
+    const st = statuses[doc.id];
+    return st === "no" || st === "unknown";
+  }).map((doc) => ({
+    id: doc.id,
+    label: doc.label,
+    label_en: doc.label_en,
+    how_to_get: doc.how_to_get,
+    how_to_get_en: doc.how_to_get_en,
+    needed_by: LOAN_SCHEMES.filter(
+      (s) =>
+        relevantLoanIds.includes(s.loan_id) &&
+        s.required_documents.includes(doc.id)
+    ).map((s) => s.loan_id),
+  }));
+}
+
 function DashboardContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -42,26 +81,34 @@ function DashboardContent() {
 
   const highlightLoanId = searchParams.get("highlight");
   const paramBusiness = searchParams.get("business");
+  const paramIncome = searchParams.get("income");
   const paramAmount = searchParams.get("amount");
   const paramTenure = searchParams.get("tenure");
 
   const [sessionId, setSessionId] = useState("default-session");
   const [step, setStep] = useState<JourneyStep>("profile");
   const [loading, setLoading] = useState(false);
+  const [profileLoaded, setProfileLoaded] = useState(false);
 
   const [profile, setProfile] = useState<UserProfileInput>({
     business_type: paramBusiness || "grocery",
-    monthly_income: 30000,
+    monthly_income: paramIncome ? Number(paramIncome) : 30000,
     loan_amount: paramAmount ? Number(paramAmount) : 100000,
     tenure_months: paramTenure ? Number(paramTenure) : 12,
   });
 
-  const [candidateMatches, setCandidateMatches] = useState<LoanMatch[]>([]);
-  const [questions, setQuestions] = useState<DocumentQuestionItem[]>([]);
-  const [masterDocs, setMasterDocs] = useState<MasterDocument[]>([]);
-  const [availableDocIds, setAvailableDocIds] = useState<string[]>([]);
-  const [missingDetails, setMissingDetails] = useState<MissingDocumentDetail[]>([]);
-  const [readinessByLoan, setReadinessByLoan] = useState<Record<string, number>>({});
+  const [docStatuses, setDocStatuses] = useState<Record<string, DocumentStatus>>({});
+  const [masterDocs, setMasterDocs] = useState<MasterDocument[]>(() =>
+    DOCUMENTS_MASTER.map((d) => ({
+      id: d.id,
+      label: d.label,
+      label_en: d.label_en,
+      question: d.question,
+      question_en: d.question_en,
+      how_to_get: d.how_to_get,
+      how_to_get_en: d.how_to_get_en,
+    }))
+  );
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [savingDoc, setSavingDoc] = useState(false);
 
@@ -72,27 +119,102 @@ function DashboardContent() {
       .getMasterDocuments()
       .then((res) => {
         setSessionId(sid);
-        setMasterDocs(res.documents);
+        if (res.documents.length > 0) {
+          setMasterDocs(res.documents);
+        }
       })
-      .catch(() => {});
+      .catch(() => {
+        setSessionId(sid);
+      });
 
     api
       .getProfile(sid)
       .then((res) => {
-        if (res.profile.business_type || res.profile.loan_amount) {
+        if (
+          res.profile.business_type ||
+          res.profile.monthly_income ||
+          res.profile.loan_amount ||
+          res.profile.tenure_months
+        ) {
           setProfile((prev) => ({
-            business_type: res.profile.business_type ?? prev.business_type,
-            monthly_income: res.profile.monthly_income ?? prev.monthly_income,
-            loan_amount: res.profile.loan_amount ?? prev.loan_amount,
-            tenure_months: res.profile.tenure_months ?? prev.tenure_months,
+            business_type: paramBusiness || res.profile.business_type || prev.business_type,
+            monthly_income: paramIncome
+              ? Number(paramIncome)
+              : (res.profile.monthly_income ?? prev.monthly_income),
+            loan_amount: paramAmount
+              ? Number(paramAmount)
+              : (res.profile.loan_amount ?? prev.loan_amount),
+            tenure_months: paramTenure
+              ? Number(paramTenure)
+              : (res.profile.tenure_months ?? prev.tenure_months),
           }));
         }
-        setAvailableDocIds(res.available);
-        setMissingDetails(res.missing);
-        setReadinessByLoan(res.readiness_by_loan);
+        const hydratedStatuses: Record<string, DocumentStatus> = {};
+        for (const id of res.available) {
+          hydratedStatuses[id] = "yes";
+        }
+        for (const item of res.missing) {
+          if (!hydratedStatuses[item.id]) {
+            hydratedStatuses[item.id] = "no";
+          }
+        }
+        if (Object.keys(hydratedStatuses).length > 0) {
+          setDocStatuses((prev) => ({ ...hydratedStatuses, ...prev }));
+        }
+        setProfileLoaded(true);
       })
-      .catch(() => {});
-  }, []);
+      .catch(() => {
+        setProfileLoaded(true);
+      });
+  }, [paramBusiness, paramIncome, paramAmount, paramTenure]);
+
+  const availableDocIds = useMemo(
+    () =>
+      Object.entries(docStatuses)
+        .filter(([, st]) => st === "yes")
+        .map(([id]) => id),
+    [docStatuses]
+  );
+
+  const candidateMatches: LoanMatch[] = useMemo(() => {
+    return matchLoansForProfile({
+      business_type: String(profile.business_type || "grocery"),
+      monthly_income: Number(profile.monthly_income || 30000),
+      loan_amount: Number(profile.loan_amount || 100000),
+      tenure_months: Number(profile.tenure_months || 12),
+      available_documents: availableDocIds,
+      lang,
+    });
+  }, [profile, availableDocIds, lang]);
+
+  const targetLoanIds = useMemo(() => {
+    const eligibleIds = candidateMatches
+      .filter((m) => m.eligible)
+      .map((m) => m.loan_id);
+    return eligibleIds.length > 0
+      ? eligibleIds
+      : candidateMatches.slice(0, 3).map((m) => m.loan_id);
+  }, [candidateMatches]);
+
+  const checklistItems: DocumentQuestionItem[] = useMemo(
+    () => buildDocumentQuestions(targetLoanIds, {}, lang),
+    [targetLoanIds, lang]
+  );
+
+  const pendingCount = useMemo(
+    () => checklistItems.filter((item) => !docStatuses[item.id]).length,
+    [checklistItems, docStatuses]
+  );
+
+  const missingDetails = useMemo(
+    () => computeMissingDetailsLocal(docStatuses, targetLoanIds),
+    [docStatuses, targetLoanIds]
+  );
+
+  const readinessByLoan = useMemo(
+    () => computeSessionReadinessMap(availableDocIds),
+    [availableDocIds]
+  );
 
   const loanLabelsById = useMemo(() => {
     const map: Record<string, string> = {};
@@ -106,53 +228,6 @@ function DashboardContent() {
     return map;
   }, [candidateMatches, lang]);
 
-  useEffect(() => {
-    if (step === "profile" || candidateMatches.length === 0) return;
-    let active = true;
-    const confirmed = {
-      business_type: String(profile.business_type || "grocery"),
-      monthly_income: Number(profile.monthly_income || 30000),
-      loan_amount: Number(profile.loan_amount || 100000),
-      tenure_months: Number(profile.tenure_months || 12),
-    };
-    api
-      .matchLoans({
-        ...confirmed,
-        available_documents: availableDocIds,
-        session_id: sessionId,
-        lang,
-      })
-      .then((res) => {
-        if (!active) return;
-        setCandidateMatches(res.matches);
-        if (step === "documents" && questions.length > 0) {
-          const candidateIds = res.matches
-            .filter((m) => m.eligible)
-            .map((m) => m.loan_id);
-          const targetLoanIds =
-            candidateIds.length > 0
-              ? candidateIds
-              : res.matches.slice(0, 3).map((m) => m.loan_id);
-          return api
-            .getDocumentQuestions({
-              session_id: sessionId,
-              loan_ids: targetLoanIds,
-              lang,
-            })
-            .then((qRes) => {
-              if (!active) return;
-              setQuestions(qRes.questions);
-            });
-        }
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-    // Re-localize dynamic API results only when user toggles lang
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lang]);
-
   const docLabelsById = useMemo(() => {
     const map: Record<string, string> = {};
     for (const d of masterDocs) {
@@ -161,110 +236,71 @@ function DashboardContent() {
     return map;
   }, [masterDocs, lang]);
 
-  const runCandidateMatch = async (confirmedProfile: {
+  const syncProfileToServer = (confirmedProfile: {
     business_type: string;
     monthly_income: number;
     loan_amount: number;
     tenure_months: number;
   }) => {
-    setLoading(true);
-    setProfile(confirmedProfile);
-    try {
-      const matchRes = await api.matchLoans({
+    const sid = sessionId === "default-session" ? getSessionId() : sessionId;
+    if (sid !== sessionId) setSessionId(sid);
+
+    api
+      .matchLoans({
         ...confirmedProfile,
-        session_id: sessionId,
+        available_documents: availableDocIds,
+        session_id: sid,
         lang,
-      });
-      setCandidateMatches(matchRes.matches);
+      })
+      .catch(() => {});
+  };
 
-      const candidateIds = matchRes.matches
-        .filter((m) => m.eligible)
-        .map((m) => m.loan_id);
-      const targetLoanIds =
-        candidateIds.length > 0
-          ? candidateIds
-          : matchRes.matches.slice(0, 3).map((m) => m.loan_id);
+  const runCandidateMatch = (
+    confirmedProfile: {
+      business_type: string;
+      monthly_income: number;
+      loan_amount: number;
+      tenure_months: number;
+    },
+    targetStep?: JourneyStep
+  ) => {
+    setProfile(confirmedProfile);
+    syncProfileToServer(confirmedProfile);
 
-      const qRes = await api.getDocumentQuestions({
-        session_id: sessionId,
-        loan_ids: targetLoanIds,
-        lang,
-      });
-      setQuestions(qRes.questions);
+    const nextStep: JourneyStep =
+      targetStep ?? (checklistItems.length > 0 ? "documents" : "suggestions");
+    setStep(nextStep);
 
-      if (qRes.questions.length > 0) {
-        setStep("documents");
-      } else {
-        const finalRes = await api.matchLoans({
-          ...confirmedProfile,
-          available_documents: availableDocIds,
-          session_id: sessionId,
-          lang,
-        });
-        setCandidateMatches(finalRes.matches);
-        setStep("suggestions");
-      }
-    } catch (err) {
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : t("তথ্য যাচাই করা যায়নি।", "Could not verify profile.")
-      );
-    } finally {
-      setLoading(false);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
-  const handleAnswerDocument = async (docId: string, status: DocumentStatus) => {
-    setSavingDoc(true);
-    try {
-      const profRes = await api.saveProfileDocuments({
-        session_id: sessionId,
-        documents: { [docId]: status },
-      });
-      setAvailableDocIds(profRes.available);
-      setMissingDetails(profRes.missing);
-      setReadinessByLoan(profRes.readiness_by_loan);
-
-      const remaining = questions.filter((q) => q.id !== docId);
-      setQuestions(remaining);
-
-      if (remaining.length === 0) {
-        await refreshRankedSuggestions(profRes.available);
-      }
-    } catch (err) {
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : t("কাগজপত্রের উত্তর সংরক্ষণ করা যায়নি।", "Could not save document response.")
-      );
-    } finally {
-      setSavingDoc(false);
-    }
-  };
-
-  const refreshRankedSuggestions = async (availOverride?: string[]) => {
-    setLoading(true);
-    try {
-      const res = await api.matchLoans({
+  const handleStepClick = (target: JourneyStep) => {
+    if (target !== "profile") {
+      syncProfileToServer({
         business_type: String(profile.business_type || "grocery"),
         monthly_income: Number(profile.monthly_income || 30000),
         loan_amount: Number(profile.loan_amount || 100000),
         tenure_months: Number(profile.tenure_months || 12),
-        available_documents: availOverride ?? availableDocIds,
-        session_id: sessionId,
-        lang,
       });
-      setCandidateMatches(res.matches);
-      setStep("suggestions");
-    } catch (err) {
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : t("লোন তালিকা হালনাগাদ করা যায়নি।", "Could not update matches.")
-      );
+    }
+    setStep(target);
+  };
+
+  const handleAnswerDocument = async (docId: string, status: DocumentStatus) => {
+    setDocStatuses((prev) => ({ ...prev, [docId]: status }));
+    setSavingDoc(true);
+    try {
+      const sid = sessionId === "default-session" ? getSessionId() : sessionId;
+      await api.saveProfileDocuments({
+        session_id: sid,
+        documents: { [docId]: status },
+      });
+    } catch {
+      // Optimistic client state stays active even if offline
     } finally {
-      setLoading(false);
+      setSavingDoc(false);
     }
   };
 
@@ -297,19 +333,12 @@ function DashboardContent() {
   };
 
   const handleSelectLoan = async (loanId: string) => {
-    try {
-      await api.selectLoan({ session_id: sessionId, loan_id: loanId });
-      saveSelectedLoanId(loanId);
-      router.push(
-        `/apply?loan=${encodeURIComponent(loanId)}&amount=${profile.loan_amount ?? 100000}&tenure=${profile.tenure_months ?? 12}`
-      );
-    } catch (err) {
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : t("লোন নির্বাচন করা যায়নি।", "Could not select loan.")
-      );
-    }
+    const sid = sessionId === "default-session" ? getSessionId() : sessionId;
+    saveSelectedLoanId(loanId);
+    await api.selectLoan({ session_id: sid, loan_id: loanId }).catch(() => {});
+    router.push(
+      `/apply?loan=${encodeURIComponent(loanId)}&amount=${profile.loan_amount ?? 100000}&tenure=${profile.tenure_months ?? 12}`
+    );
   };
 
   const handleApplySaferSuggestion = async (newAmount: number, newTenure: number) => {
@@ -322,13 +351,7 @@ function DashboardContent() {
     setProfile(updated);
     setLoading(true);
     try {
-      const res = await api.matchLoans({
-        ...updated,
-        available_documents: availableDocIds,
-        session_id: sessionId,
-        lang,
-      });
-      setCandidateMatches(res.matches);
+      syncProfileToServer(updated);
       toast.success(t("সহজ কিস্তির হিসাব প্রয়োগ করা হয়েছে।", "Safer EMI terms applied."));
     } finally {
       setLoading(false);
@@ -339,10 +362,10 @@ function DashboardContent() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 space-y-6">
-      <div className="flex flex-col gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            {t("ধাপে ধাপে আপনার উপযুক্ত লোন খুঁজুন", "Find Your Eligible Loan Step by Step")}
+            {t("কিস্তি, যোগ্যতা ও কাগজপত্র যাচাই", "EMI, Eligibility & Document Check")}
           </h1>
           <p className="text-sm text-slate-600 tabular-nums">
             {getBusinessTypeLabel(profile.business_type, lang)} · {t("আয়", "Income")}{" "}
@@ -353,38 +376,36 @@ function DashboardContent() {
           </p>
         </div>
 
-        <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
+        <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
           <button
             type="button"
-            onClick={() => setStep("profile")}
-            className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+            onClick={() => handleStepClick("profile")}
+            className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
               step === "profile"
-                ? "bg-white text-slate-900 shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-primary text-white shadow-xs"
+                : "text-slate-700 hover:bg-emerald-50 hover:text-primary"
             }`}
           >
             {t("১. আপনার তথ্য", "1. Profile")}
           </button>
           <button
             type="button"
-            disabled={candidateMatches.length === 0}
-            onClick={() => setStep("documents")}
-            className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap disabled:opacity-40 ${
+            onClick={() => handleStepClick("documents")}
+            className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
               step === "documents"
-                ? "bg-white text-slate-900 shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-primary text-white shadow-xs"
+                : "text-slate-700 hover:bg-emerald-50 hover:text-primary"
             }`}
           >
             {t("২. কাগজপত্র যাচাই", "2. Documents")}
           </button>
           <button
             type="button"
-            disabled={candidateMatches.length === 0}
-            onClick={() => setStep("suggestions")}
-            className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap disabled:opacity-40 ${
+            onClick={() => handleStepClick("suggestions")}
+            className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
               step === "suggestions"
-                ? "bg-white text-slate-900 shadow-xs"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-primary text-white shadow-xs"
+                : "text-slate-700 hover:bg-emerald-50 hover:text-primary"
             }`}
           >
             {t("৩. লোন পরামর্শ", "3. Matches")}
@@ -392,67 +413,81 @@ function DashboardContent() {
         </div>
       </div>
 
+      {/* Clear workflow guide + link to RAG/LLM AI Advisor */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200/80 bg-white px-4 py-3 text-xs text-slate-700">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span className="font-semibold text-primary">
+            {t("কাজের ধাপ:", "How it works:")}
+          </span>
+          <span>
+            {t("১) তথ্য দিন", "1) Enter details")} →{" "}
+            {t("২) হ্যাঁ/না কাগজপত্র যাচাই", "2) Quick Yes/No doc check")} →{" "}
+            {t("৩) কিস্তি, তুলনা ও আবেদন", "3) View EMI, Compare & Apply")}
+          </span>
+        </div>
+        <Link
+          href="/chat"
+          className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline whitespace-nowrap"
+        >
+          <MessageSquareText className="h-4 w-4" aria-hidden="true" />
+          <span>{t("বাংলায় AI উপদেষ্টাকে প্রশ্ন করুন →", "Ask AI Advisor in Chat →")}</span>
+        </Link>
+      </div>
+
       {step === "profile" && (
         <ProfileForm
+          key={profileLoaded ? "loaded" : "init"}
           sessionId={sessionId}
           initialProfile={profile}
-          onSubmitProfile={runCandidateMatch}
+          onSubmitProfile={(confirmed) => runCandidateMatch(confirmed)}
           loading={loading}
         />
       )}
 
       {step === "documents" && (
         <div className="space-y-6">
-          <Tabs defaultValue={questions.length > 0 ? "ask" : "summary"} className="space-y-5">
+          <Tabs defaultValue="ask" className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <TabsList>
                 <TabsTrigger value="ask">
-                  {t("প্রশ্নোত্তর", "Questions")} ({formatDigits(questions.length, lang)}{" "}
-                  {t("বাকি", "left")})
+                  {t("কাগজপত্র চেকলিস্ট", "Document Checklist")} (
+                  {formatDigits(checklistItems.length - pendingCount, lang)}/
+                  {formatDigits(checklistItems.length, lang)})
                 </TabsTrigger>
                 <TabsTrigger value="summary">
-                  {t("ডকুমেন্ট ড্যাশবোর্ড", "Document Dashboard")}
+                  {t("প্রস্তুতি সারাংশ", "Readiness Summary")}
                 </TabsTrigger>
               </TabsList>
 
-              <Button
-                type="button"
-                onClick={() => refreshRankedSuggestions()}
-                className="h-10 px-4 text-xs font-semibold"
-              >
-                <span>{t("লোন পরামর্শ দেখুন", "View Matched Loans")}</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setStep("profile")}
+                  className="h-10 px-3 text-xs font-medium"
+                >
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                  <span>{t("তথ্য পরিবর্তন", "Edit Profile")}</span>
+                </Button>
+                <Button
+                  type="button"
+                  onClick={() => setStep("suggestions")}
+                  className="h-10 px-4 text-xs font-semibold"
+                >
+                  <span>{t("লোন পরামর্শ দেখুন", "View Matched Loans")}</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              </div>
             </div>
 
             <TabsContent value="ask" className="space-y-6">
-              {questions.length > 0 ? (
-                <DocumentQuestion
-                  question={questions[0]}
-                  currentIndex={0}
-                  totalQuestions={questions.length}
-                  loanLabelsById={loanLabelsById}
-                  onAnswer={handleAnswerDocument}
-                  saving={savingDoc}
-                />
-              ) : (
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-6 flex flex-wrap items-center justify-between gap-4">
-                  <div className="space-y-1">
-                    <h3 className="text-base font-bold text-slate-900">
-                      {t("প্রয়োজনীয় কাগজপত্রের যাচাই সম্পন্ন হয়েছে", "Document Check Complete")}
-                    </h3>
-                    <p className="text-sm text-slate-700">
-                      {t(
-                        "এখন আপনার প্রস্তুতি অনুযায়ী র‍্যাংক করা লোনগুলো দেখুন।",
-                        "View your ranked loan matches based on your document readiness."
-                      )}
-                    </p>
-                  </div>
-                  <Button onClick={() => refreshRankedSuggestions()} className="h-11 px-5">
-                    {t("ফলাফল দেখুন", "See Results")}
-                  </Button>
-                </div>
-              )}
+              <DocumentChecklist
+                items={checklistItems}
+                statuses={docStatuses}
+                loanLabelsById={loanLabelsById}
+                onAnswer={handleAnswerDocument}
+                saving={savingDoc}
+              />
 
               <DocumentDashboard
                 availableIds={availableDocIds}
@@ -461,7 +496,30 @@ function DashboardContent() {
                 readinessByLoan={readinessByLoan}
                 loanLabelsById={loanLabelsById}
                 candidateLoanIds={candidateLoanIds}
+                pendingCount={pendingCount}
               />
+
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-white p-4">
+                <p className="text-xs text-slate-600">
+                  {t(
+                    "কাগজপত্রের অবস্থা নির্বাচন শেষ হলে নিচের বাটনে ক্লিক করে আপনার জন্য সাজানো লোন তালিকা দেখুন।",
+                    "When done checking your documents, continue to view your ranked loan matches."
+                  )}
+                </p>
+                <Button
+                  type="button"
+                  onClick={() => {
+                    setStep("suggestions");
+                    if (typeof window !== "undefined") {
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }
+                  }}
+                  className="h-11 px-5 text-sm font-semibold"
+                >
+                  <span>{t("লোন পরামর্শ ও কিস্তি দেখুন", "View Matched Loans & EMI")}</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              </div>
             </TabsContent>
 
             <TabsContent value="summary">
@@ -472,6 +530,7 @@ function DashboardContent() {
                 readinessByLoan={readinessByLoan}
                 loanLabelsById={loanLabelsById}
                 candidateLoanIds={candidateLoanIds}
+                pendingCount={pendingCount}
               />
             </TabsContent>
           </Tabs>
@@ -500,6 +559,15 @@ function DashboardContent() {
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{t("তথ্য পরিবর্তন", "Edit Profile")}</span>
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setStep("documents")}
+                className="h-9 px-3 text-xs"
+              >
+                <FileCheck2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t("কাগজপত্র যাচাই", "Documents")}</span>
               </Button>
               <Button
                 type="button"

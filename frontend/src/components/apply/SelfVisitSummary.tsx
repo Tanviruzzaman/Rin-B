@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { BD_DISTRICTS, formatDigits, formatPercent, formatTaka } from "@/lib/format";
 import { useLanguage } from "@/lib/i18n";
 import type { LoanSchemeRecord } from "@/lib/policy-store";
+import { saveSubmittedLead } from "@/lib/session";
 import type { MasterDocument } from "@/lib/types";
 
 interface SelfVisitSummaryProps {
@@ -61,6 +62,24 @@ export function SelfVisitSummary({
         loan_id: scheme.loan_id,
         loan_amount: loanAmount,
         documents_ready: readyDocIds,
+      });
+      const readiness =
+        scheme.required_documents.length > 0
+          ? Math.min(100, Math.round((readyDocIds.length / scheme.required_documents.length) * 100))
+          : 100;
+      saveSubmittedLead({
+        id: res.id,
+        name: "স্ব-ভিজিট (বেনামী)",
+        district,
+        loan_id: scheme.loan_id,
+        institution: scheme.institution,
+        product: scheme.product,
+        loan_amount: loanAmount,
+        eligibility_score: 90,
+        document_readiness: readiness,
+        contact_mode: "self_visit",
+        status: res.status,
+        created_at: new Date().toISOString(),
       });
       setLeadId(res.id);
       return res.id;

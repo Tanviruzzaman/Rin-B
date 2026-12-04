@@ -203,6 +203,7 @@ export function ProfileForm({
 
       {/* Structured confirmation form */}
       <form
+        noValidate
         onSubmit={handleFormSubmit}
         className="lg:col-span-7 rounded-xl border border-slate-200 bg-white p-5 sm:p-6 space-y-5"
       >
@@ -251,7 +252,7 @@ export function ProfileForm({
               id="monthly-income-input"
               type="number"
               min={3000}
-              step={1000}
+              step={1}
               value={monthlyIncome}
               onChange={(e) => setMonthlyIncome(e.target.value)}
               className="h-11 tabular-nums"
@@ -274,7 +275,7 @@ export function ProfileForm({
               id="loan-amount-input"
               type="number"
               min={5000}
-              step={5000}
+              step={1}
               value={loanAmount}
               onChange={(e) => setLoanAmount(e.target.value)}
               className="h-11 tabular-nums"

@@ -27,7 +27,7 @@ export function MessageList({
 
   return (
     <div
-      className="flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-6"
+      className="flex-1 space-y-4 overflow-y-auto bg-[#f5faf7] px-4 py-5 sm:px-6"
       aria-live="polite"
       aria-label={t("কথোপকথনের ইতিহাস", "Conversation history")}
     >

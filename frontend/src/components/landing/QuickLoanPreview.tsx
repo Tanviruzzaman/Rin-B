@@ -32,17 +32,17 @@ export function QuickLoanPreview() {
     <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 space-y-5">
       <div className="flex items-center justify-between gap-4 border-b border-slate-100 pb-3.5">
         <div>
-          <h2 className="text-base font-bold text-slate-900">
+          <h2 className="text-lg font-bold text-slate-900">
             {t("তাৎক্ষণিক কিস্তি ও স্কিম ধারণা", "Instant EMI & Scheme Preview")}
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-sm text-slate-500">
             {t(
               "ধরন ও পরিমাণ বেছে সম্ভাব্য মাসিক কিস্তি দেখুন",
               "Pick your trade and amount to estimate monthly EMI"
             )}
           </p>
         </div>
-        <span className="text-xs font-semibold text-primary tabular-nums whitespace-nowrap shrink-0">
+        <span className="text-sm font-semibold text-primary tabular-nums whitespace-nowrap shrink-0">
           {formatDigits(tenure, lang)} {t("মাস মেয়াদ", "mo term")}
         </span>
       </div>
@@ -51,7 +51,7 @@ export function QuickLoanPreview() {
         <div>
           <label
             htmlFor="quick-business"
-            className="mb-1.5 block text-xs font-medium text-slate-700"
+            className="mb-1.5 block text-sm font-medium text-slate-700"
           >
             {t("ব্যবসার ধরন", "Business Category")}
           </label>
@@ -59,7 +59,7 @@ export function QuickLoanPreview() {
             id="quick-business"
             value={business}
             onChange={(e) => setBusiness(e.target.value as BusinessType)}
-            className="h-10 w-full rounded-lg border border-input bg-white px-3 text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="h-11 w-full rounded-lg border border-input bg-white px-3 text-base text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             {BUSINESS_TYPE_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -71,7 +71,7 @@ export function QuickLoanPreview() {
 
         {/* Full-width row for 3 loan amounts so Taka sign + digits never wrap */}
         <div>
-          <span className="mb-1.5 block text-xs font-medium text-slate-700">
+          <span className="mb-1.5 block text-sm font-medium text-slate-700">
             {t("লোনের পরিমাণ", "Loan Amount")}
           </span>
           <div className="grid grid-cols-3 gap-2">
@@ -80,7 +80,7 @@ export function QuickLoanPreview() {
                 key={val}
                 type="button"
                 onClick={() => setAmount(val)}
-                className={`h-10 rounded-lg border px-2 text-xs font-semibold transition-colors tabular-nums whitespace-nowrap ${
+                className={`h-11 rounded-lg border px-2 text-xs font-semibold transition-colors tabular-nums whitespace-nowrap ${
                   amount === val
                     ? "border-primary bg-emerald-50 text-primary"
                     : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
@@ -94,7 +94,7 @@ export function QuickLoanPreview() {
 
         {/* Separate row for Tenure */}
         <div>
-          <span className="mb-1.5 block text-xs font-medium text-slate-700">
+          <span className="mb-1.5 block text-sm font-medium text-slate-700">
             {t("পরিশোধের সময়কাল", "Repayment Tenure")}
           </span>
           <div className="grid grid-cols-2 gap-2">
@@ -103,7 +103,7 @@ export function QuickLoanPreview() {
                 key={mos}
                 type="button"
                 onClick={() => setTenure(mos)}
-                className={`h-10 rounded-lg border px-3 text-xs font-semibold transition-colors tabular-nums whitespace-nowrap ${
+                className={`h-11 rounded-lg border px-3 text-xs font-semibold transition-colors tabular-nums whitespace-nowrap ${
                   tenure === mos
                     ? "border-primary bg-emerald-50 text-primary"
                     : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
@@ -123,7 +123,7 @@ export function QuickLoanPreview() {
           return (
             <div
               key={scheme.loan_id}
-              className="flex items-center justify-between gap-3 py-3 text-sm"
+              className="flex items-center justify-between gap-3 py-3 text-base"
             >
               <div>
                 <p className="font-semibold text-slate-900">
@@ -155,10 +155,10 @@ export function QuickLoanPreview() {
         </p>
         <Link
           href={`/dashboard?business=${encodeURIComponent(business)}&amount=${amount}&tenure=${tenure}`}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline whitespace-nowrap shrink-0"
         >
           <span>{t("পূর্ণাঙ্গ যাচাই", "Full Check")}</span>
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </div>
     </div>

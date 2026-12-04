@@ -1,65 +1,141 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Disclaimer } from "@/components/Disclaimer";
 import { CompareTable } from "@/components/compare/CompareTable";
-import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
-import { formatDigits, formatTaka } from "@/lib/format";
 import { useLanguage } from "@/lib/i18n";
-import { LOAN_SCHEMES } from "@/lib/policy-store";
-import {
-  getSavedCompareLoanIds,
-  getSessionId,
-  saveSelectedLoanId,
-} from "@/lib/session";
+import { compareLoanSchemes, DOCUMENTS_MASTER } from "@/lib/policy-store";
+import { getSessionId, saveSelectedLoanId } from "@/lib/session";
 import type { CompareLoanItem, MasterDocument } from "@/lib/types";
+
+const DEFAULT_COMPARE_LOAN_IDS = ["brac-dabi", "asa-sme", "bb-refinance-cmsme"];
+const COMPARE_LOANS_STORAGE_KEY = "rinbondhu_compare_loan_ids";
+
+function subscribeStorage(callback: () => void) {
+  window.addEventListener("storage", callback);
+  return () => window.removeEventListener("storage", callback);
+}
+
+function getCompareIdsSnapshot(): string | null {
+  try {
+    return window.localStorage.getItem(COMPARE_LOANS_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function getCompareIdsServerSnapshot(): string | null {
+  return null;
+}
 
 function CompareContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { lang, t } = useLanguage();
 
-  const initialLoanIds = useMemo(() => {
-    const param = searchParams.get("loans");
-    if (param) {
-      const parsed = param.split(",").filter(Boolean).slice(0, 3);
+  const paramLoans = searchParams.get("loans");
+  const paramAmount = Number(searchParams.get("amount"));
+  const paramTenure = Number(searchParams.get("tenure"));
+  const paramIncome = Number(searchParams.get("income"));
+
+  const urlLoanIds = useMemo(() => {
+    if (paramLoans) {
+      const parsed = paramLoans.split(",").filter(Boolean).slice(0, 3);
       if (parsed.length >= 2) return parsed;
     }
-    const saved = getSavedCompareLoanIds();
-    if (saved.length >= 2) return saved.slice(0, 3);
-    return ["brac-dabi", "asa-sme", "bb-refinance-cmsme"];
-  }, [searchParams]);
+    return null;
+  }, [paramLoans]);
 
-  const [selectedIds, setSelectedIds] = useState<string[]>(initialLoanIds);
-  const [loanAmount, setLoanAmount] = useState<number>(
-    Number(searchParams.get("amount")) || 100000
-  );
-  const [tenureMonths, setTenureMonths] = useState<number>(
-    Number(searchParams.get("tenure")) || 12
-  );
-  const [monthlyIncome, setMonthlyIncome] = useState<number>(
-    Number(searchParams.get("income")) || 30000
+  const rawSavedLoans = useSyncExternalStore(
+    subscribeStorage,
+    getCompareIdsSnapshot,
+    getCompareIdsServerSnapshot
   );
 
-  const [items, setItems] = useState<CompareLoanItem[]>([]);
-  const [summary, setSummary] = useState<string>("");
-  const [masterDocs, setMasterDocs] = useState<MasterDocument[]>([]);
+  const savedLoanIds = useMemo(() => {
+    if (!rawSavedLoans) return null;
+    try {
+      const parsed = JSON.parse(rawSavedLoans);
+      if (Array.isArray(parsed)) {
+        const valid = parsed.filter((id): id is string => typeof id === "string").slice(0, 3);
+        return valid.length >= 2 ? valid : null;
+      }
+    } catch {
+      // Ignore malformed storage values
+    }
+    return null;
+  }, [rawSavedLoans]);
+
+  const selectedIds = urlLoanIds ?? savedLoanIds ?? DEFAULT_COMPARE_LOAN_IDS;
+  const loanAmount = paramAmount > 0 ? paramAmount : 100000;
+  const tenureMonths = paramTenure > 0 ? paramTenure : 12;
+  const monthlyIncome = paramIncome > 0 ? paramIncome : 30000;
+
+  const [masterDocs, setMasterDocs] = useState<MasterDocument[]>(() =>
+    DOCUMENTS_MASTER.map((d) => ({
+      id: d.id,
+      label: d.label,
+      label_en: d.label_en,
+      question: d.question,
+      question_en: d.question_en,
+      how_to_get: d.how_to_get,
+      how_to_get_en: d.how_to_get_en,
+    }))
+  );
   const [availableDocs, setAvailableDocs] = useState<string[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [apiComparison, setApiComparison] = useState<{
+    key: string;
+    items: CompareLoanItem[];
+    summary: string;
+  } | null>(null);
 
   useEffect(() => {
     const sid = getSessionId();
     api
       .getMasterDocuments()
-      .then((res) => setMasterDocs(res.documents))
+      .then((res) => {
+        if (res.documents.length > 0) {
+          setMasterDocs(res.documents);
+        }
+      })
       .catch(() => {});
     api
       .getProfile(sid)
-      .then((res) => setAvailableDocs(res.available))
+      .then((res) => {
+        if (Array.isArray(res.available)) {
+          setAvailableDocs(res.available);
+        }
+      })
       .catch(() => {});
   }, []);
+
+  const requestKey = useMemo(
+    () =>
+      JSON.stringify({
+        selectedIds,
+        loanAmount,
+        tenureMonths,
+        monthlyIncome,
+        availableDocs,
+        lang,
+      }),
+    [selectedIds, loanAmount, tenureMonths, monthlyIncome, availableDocs, lang]
+  );
+
+  const localComparison = useMemo(
+    () =>
+      compareLoanSchemes({
+        loan_ids: selectedIds,
+        loan_amount: loanAmount,
+        tenure_months: tenureMonths,
+        monthly_income: monthlyIncome,
+        available_documents: availableDocs,
+        lang,
+      }),
+    [selectedIds, loanAmount, tenureMonths, monthlyIncome, availableDocs, lang]
+  );
 
   useEffect(() => {
     if (selectedIds.length < 2) return;
@@ -74,18 +150,21 @@ function CompareContent() {
         lang,
       })
       .then((res) => {
-        if (!active) return;
-        setItems(res.items);
-        setSummary(res.summary);
-        setLoading(false);
+        if (!active || !Array.isArray(res.items) || res.items.length === 0) return;
+        setApiComparison({
+          key: requestKey,
+          items: res.items,
+          summary: res.summary,
+        });
       })
-      .catch(() => {
-        if (active) setLoading(false);
-      });
+      .catch(() => {});
     return () => {
       active = false;
     };
-  }, [selectedIds, loanAmount, tenureMonths, monthlyIncome, availableDocs, lang]);
+  }, [requestKey, selectedIds, loanAmount, tenureMonths, monthlyIncome, availableDocs, lang]);
+
+  const activeComparison =
+    apiComparison && apiComparison.key === requestKey ? apiComparison : localComparison;
 
   const docLabelsById = useMemo(() => {
     const map: Record<string, string> = {};
@@ -94,19 +173,6 @@ function CompareContent() {
     }
     return map;
   }, [masterDocs, lang]);
-
-  const toggleScheme = (loanId: string) => {
-    setSelectedIds((prev) => {
-      if (prev.includes(loanId)) {
-        if (prev.length <= 2) return prev;
-        return prev.filter((id) => id !== loanId);
-      }
-      if (prev.length >= 3) {
-        return [...prev.slice(1), loanId];
-      }
-      return [...prev, loanId];
-    });
-  };
 
   const handleSelectLoan = async (loanId: string) => {
     const sid = getSessionId();
@@ -125,103 +191,18 @@ function CompareContent() {
         </h1>
         <p className="text-sm text-slate-600">
           {t(
-            "২ থেকে ৩টি লোন স্কিম বেছে মাসিক কিস্তি, মোট সুদ এবং প্রয়োজনীয় কাগজপত্রের পার্থক্য দেখুন।",
-            "Select 2 to 3 loan schemes to compare monthly EMI, total interest, and missing documents."
+            "২ থেকে ৩টি লোন স্কিমের মাসিক কিস্তি, মোট সুদ এবং প্রয়োজনীয় কাগজপত্রের পার্থক্য দেখুন।",
+            "Compare monthly EMI, total interest, and missing documents across 2 to 3 loan schemes."
           )}
         </p>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
-        <div className="space-y-2">
-          <span className="block text-xs font-semibold text-slate-700">
-            {t("তুলনার জন্য ২–৩টি স্কিম নির্বাচন করুন:", "Select 2–3 schemes to compare:")}
-          </span>
-          <div className="flex flex-wrap gap-2">
-            {LOAN_SCHEMES.map((scheme) => {
-              const active = selectedIds.includes(scheme.loan_id);
-              return (
-                <button
-                  key={scheme.loan_id}
-                  type="button"
-                  onClick={() => toggleScheme(scheme.loan_id)}
-                  className={`rounded-lg border px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
-                    active
-                      ? "border-primary bg-emerald-50 text-primary"
-                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                  }`}
-                >
-                  {lang === "en"
-                    ? `${scheme.institution} · ${scheme.product}`
-                    : `${scheme.institution_bn} · ${scheme.product_bn}`}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="grid gap-4 border-t border-slate-100 pt-4 sm:grid-cols-3">
-          <div className="space-y-1">
-            <label htmlFor="cmp-amount" className="block text-xs font-medium text-slate-700 tabular-nums">
-              {t("লোনের পরিমাণ", "Loan Amount")} ({formatTaka(loanAmount, false, lang)})
-            </label>
-            <Input
-              id="cmp-amount"
-              type="number"
-              min={10000}
-              step={10000}
-              value={loanAmount}
-              onChange={(e) => setLoanAmount(Math.max(10000, Number(e.target.value) || 10000))}
-              className="h-10 tabular-nums"
-            />
-          </div>
-
-          <div className="space-y-1">
-            <label htmlFor="cmp-income" className="block text-xs font-medium text-slate-700 tabular-nums">
-              {t("মাসিক আয়", "Monthly Income")} ({formatTaka(monthlyIncome, false, lang)})
-            </label>
-            <Input
-              id="cmp-income"
-              type="number"
-              min={5000}
-              step={5000}
-              value={monthlyIncome}
-              onChange={(e) => setMonthlyIncome(Math.max(5000, Number(e.target.value) || 5000))}
-              className="h-10 tabular-nums"
-            />
-          </div>
-
-          <div className="space-y-1">
-            <label htmlFor="cmp-tenure" className="block text-xs font-medium text-slate-700 tabular-nums">
-              {t("সময়কাল", "Tenure")} ({formatDigits(tenureMonths, lang)} {t("মাস", "mo")})
-            </label>
-            <select
-              id="cmp-tenure"
-              value={tenureMonths}
-              onChange={(e) => setTenureMonths(Number(e.target.value))}
-              className="h-10 w-full rounded-lg border border-input bg-white px-3 text-sm text-slate-900"
-            >
-              {[6, 12, 18, 24, 36].map((m) => (
-                <option key={m} value={m}>
-                  {formatDigits(m, lang)} {t("মাস", "Months")}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      </div>
-
-      {loading ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-          {t("তুলনামূলক হিসাব তৈরি হচ্ছে...", "Computing comparison...")}
-        </div>
-      ) : (
-        <CompareTable
-          items={items}
-          summary={summary}
-          docLabelsById={docLabelsById}
-          onSelectLoan={handleSelectLoan}
-        />
-      )}
+      <CompareTable
+        items={activeComparison.items}
+        summary={activeComparison.summary}
+        docLabelsById={docLabelsById}
+        onSelectLoan={handleSelectLoan}
+      />
 
       <Disclaimer />
     </div>

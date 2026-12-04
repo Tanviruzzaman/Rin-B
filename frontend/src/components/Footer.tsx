@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useAuth } from "@/lib/auth";
 import { useLanguage } from "@/lib/i18n";
 
 export function Footer() {
   const { t } = useLanguage();
+  const { user, isAdmin } = useAuth();
 
   return (
     <footer className="print-hidden border-t border-border bg-white">
@@ -26,17 +28,27 @@ export function Footer() {
 
         <div className="flex flex-wrap items-center gap-5 text-slate-600">
           <Link href="/chat" className="hover:text-slate-900 transition-colors">
-            {t("চ্যাট ও ভয়েস", "Chat & Voice")}
+            {t("AI লোন উপদেষ্টা", "AI Advisor")}
           </Link>
           <Link href="/dashboard" className="hover:text-slate-900 transition-colors">
-            {t("লোন যাচাই", "Find Loans")}
+            {t("কিস্তি ও যোগ্যতা", "EMI & Eligibility")}
           </Link>
           <Link href="/compare" className="hover:text-slate-900 transition-colors">
             {t("তুলনা", "Compare")}
           </Link>
-          <Link href="/lender" className="hover:text-slate-900 transition-colors">
-            {t("এনজিও/ব্যাংক পোর্টাল", "Lender Portal")}
+          <Link href="/features" className="hover:text-slate-900 transition-colors">
+            {t("ব্যবহার নির্দেশিকা", "Feature Guide")}
           </Link>
+          {isAdmin && (
+            <Link href="/lender" className="hover:text-slate-900 transition-colors font-semibold text-primary">
+              {t("ফিল্ড পোর্টাল", "Field Portal")}
+            </Link>
+          )}
+          {!user && (
+            <Link href="/signin" className="hover:text-slate-900 transition-colors">
+              {t("সাইন ইন", "Sign In")}
+            </Link>
+          )}
         </div>
       </div>
     </footer>

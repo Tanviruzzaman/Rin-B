@@ -32,10 +32,18 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) * 1.4);
   --radius-2xl: calc(var(--radius) * 1.8);
+  --text-xs: 0.84375rem;
+  --text-xs--line-height: 1.45;
+  --text-sm: 0.96875rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.6;
+  --text-lg: 1.2rem;
+  --text-lg--line-height: 1.45;
 }
 
 :root {
-  --background: #f8fafc;
+  --background: #eef5f1;
   --foreground: #0f172a;
   --card: #ffffff;
   --card-foreground: #0f172a;

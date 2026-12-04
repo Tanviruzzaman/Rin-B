@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
 import { BD_DISTRICTS, formatTaka } from "@/lib/format";
 import { useLanguage } from "@/lib/i18n";
+import { LOAN_SCHEMES } from "@/lib/policy-store";
+import { saveSubmittedLead } from "@/lib/session";
 
 interface LeadFormProps {
   sessionId: string;
@@ -72,6 +74,25 @@ export function LeadForm({
         loan_amount: loanAmount,
         documents_ready: readyDocuments,
         consent: true,
+      });
+      const scheme = LOAN_SCHEMES.find((s) => s.loan_id === loanId) ?? LOAN_SCHEMES[0];
+      const readiness =
+        scheme.required_documents.length > 0
+          ? Math.min(100, Math.round((readyDocuments.length / scheme.required_documents.length) * 100))
+          : 100;
+      saveSubmittedLead({
+        id: res.id,
+        name: name.trim(),
+        district,
+        loan_id: scheme.loan_id,
+        institution: scheme.institution,
+        product: scheme.product,
+        loan_amount: loanAmount,
+        eligibility_score: 90,
+        document_readiness: readiness,
+        contact_mode: "bank_contact",
+        status: res.status,
+        created_at: new Date().toISOString(),
       });
       setSubmittedId(res.id);
     } catch (err) {
