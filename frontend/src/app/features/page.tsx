@@ -66,8 +66,8 @@ const FEATURES_LIST: FeatureGuideItem[] = [
     icon: Calculator,
     audienceBn: "সবার জন্য · গ্রাহক ও অ্যাডমিন",
     audienceEn: "All Users · Customer & Admin",
-    titleBn: "কিস্তি, যোগ্যতা ও কাগজপত্র যাচাই",
-    titleEn: "EMI, Eligibility & Document Readiness",
+    titleBn: "লোন কিস্তি ও যোগ্যতা হিসাব",
+    titleEn: "Loan EMI & Eligibility Calculator",
     purposeBn:
       "মাসে কত টাকা কিস্তি পড়বে, আপনার আয়ের সাথে মানাবে কিনা এবং কী কী কাগজ হাতে আছে—তিনটি সহজ ধাপে দেখে নিন।",
     purposeEn:
@@ -202,7 +202,7 @@ export default function FeaturesGuidePage() {
           "Signed in as Admin — Field Portal unlocked."
         )
       );
-      router.push("/lender");
+      router.push("/");
     }
   };
 

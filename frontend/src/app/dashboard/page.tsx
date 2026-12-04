@@ -362,19 +362,14 @@ function DashboardContent() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 space-y-6">
-      <div className="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            {t("কিস্তি, যোগ্যতা ও কাগজপত্র যাচাই", "EMI, Eligibility & Document Check")}
-          </h1>
-          <p className="text-sm text-slate-600 tabular-nums">
-            {getBusinessTypeLabel(profile.business_type, lang)} · {t("আয়", "Income")}{" "}
-            {formatTaka(profile.monthly_income ?? 30000, false, lang)} ·{" "}
-            {t("চাহিদা", "Need")}{" "}
-            {formatTaka(profile.loan_amount ?? 100000, false, lang)} (
-            {formatDigits(profile.tenure_months ?? 12, lang)} {t("মাস", "mo")})
-          </p>
-        </div>
+      <div className="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm font-medium text-slate-700 tabular-nums">
+          {getBusinessTypeLabel(profile.business_type, lang)} · {t("আয়", "Income")}{" "}
+          {formatTaka(profile.monthly_income ?? 30000, false, lang)} ·{" "}
+          {t("চাহিদা", "Need")}{" "}
+          {formatTaka(profile.loan_amount ?? 100000, false, lang)} (
+          {formatDigits(profile.tenure_months ?? 12, lang)} {t("মাস", "mo")})
+        </p>
 
         <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
           <button
@@ -445,9 +440,9 @@ function DashboardContent() {
       )}
 
       {step === "documents" && (
-        <div className="space-y-6">
-          <Tabs defaultValue="ask" className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-8">
+          <Tabs defaultValue="ask" className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
               <TabsList>
                 <TabsTrigger value="ask">
                   {t("কাগজপত্র চেকলিস্ট", "Document Checklist")} (
@@ -459,7 +454,7 @@ function DashboardContent() {
                 </TabsTrigger>
               </TabsList>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2.5">
                 <Button
                   type="button"
                   variant="outline"
@@ -480,7 +475,7 @@ function DashboardContent() {
               </div>
             </div>
 
-            <TabsContent value="ask" className="space-y-6">
+            <TabsContent value="ask" className="space-y-8">
               <DocumentChecklist
                 items={checklistItems}
                 statuses={docStatuses}

@@ -21,6 +21,7 @@ const ADMIN_NAV_LINKS = [
   { href: "/chat", bn: "AI লোন উপদেষ্টা", en: "AI Advisor" },
   { href: "/dashboard", bn: "কিস্তি ও যোগ্যতা", en: "EMI & Eligibility" },
   { href: "/compare", bn: "তুলনা", en: "Compare" },
+  { href: "/features", bn: "ব্যবহার নির্দেশিকা", en: "Guide" },
   { href: "/lender", bn: "ফিল্ড পোর্টাল", en: "Field Portal" },
 ];
 
@@ -55,7 +56,7 @@ export function Navbar() {
 
         {/* Zone 2: Clean single-line text navigation links */}
         <nav
-          className="hidden md:flex items-center gap-4 lg:gap-5"
+          className="hidden md:flex items-center gap-6 lg:gap-7"
           aria-label={t("প্রধান নেভিগেশন", "Main navigation")}
         >
           {navLinks.map((link) => {
@@ -140,20 +141,6 @@ export function Navbar() {
               </Link>
             );
           })}
-
-          {isAdmin && (
-            <Link
-              href="/features"
-              onClick={() => setMobileOpen(false)}
-              className={`block rounded-lg px-3 py-2.5 text-sm font-medium ${
-                pathname === "/features"
-                  ? "bg-emerald-50 text-primary"
-                  : "text-slate-700 hover:bg-slate-50"
-              }`}
-            >
-              {t("ব্যবহার নির্দেশিকা", "Guide")}
-            </Link>
-          )}
 
           <div className="border-t border-slate-100 pt-2">
             {user ? (

@@ -36,9 +36,9 @@ export function DocumentDashboard({
   });
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="space-y-8">
+      <div className="rounded-xl border border-slate-200 bg-white p-6 sm:p-7 space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="text-base font-semibold text-slate-900">
             {t(
               "সম্ভাব্য লোন অনুযায়ী আপনার কাগজপত্রের প্রস্তুতি",
@@ -50,9 +50,9 @@ export function DocumentDashboard({
           </span>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-5 sm:grid-cols-2">
           {candidateLoanIds.map((loanId) => (
-            <div key={loanId} className="rounded-lg border border-slate-100 bg-slate-50/70 p-3.5">
+            <div key={loanId} className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 sm:p-5">
               <ReadinessBar
                 label={loanLabelsById[loanId] ?? loanId}
                 percent={readinessByLoan[loanId] ?? 0}
@@ -63,7 +63,7 @@ export function DocumentDashboard({
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+        <div className="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
           <div className="flex items-center gap-2 text-sm font-semibold text-emerald-900">
             <CheckCircle2 className="h-4 w-4 text-primary" aria-hidden="true" />
             <span>

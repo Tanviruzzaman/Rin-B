@@ -47,7 +47,7 @@ export function AuthView({ initialMode = "signin" }: { initialMode?: AuthMode })
 
   const navigateAfterLogin = (role: "admin" | "customer") => {
     if (role === "admin") {
-      router.push(safeNext ?? "/lender");
+      router.push(safeNext ?? "/");
       return;
     }
     if (safeNext && !safeNext.startsWith("/lender")) {
@@ -187,7 +187,7 @@ export function AuthView({ initialMode = "signin" }: { initialMode?: AuthMode })
             >
               <span>
                 {user.role === "admin"
-                  ? t("ফিল্ড পোর্টালে যান", "Open Field Portal")
+                  ? t("হোম পাতায় যান", "Go to Home")
                   : t("ড্যাশবোর্ডে যান", "Go to Dashboard")}
               </span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

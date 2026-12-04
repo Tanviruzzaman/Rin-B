@@ -15,14 +15,14 @@ export function ReadinessBar({ percent, label }: ReadinessBarProps) {
   const resolvedLabel = label ?? t("কাগজপত্র প্রস্তুতি", "Document readiness");
 
   return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between text-xs gap-2">
-        <span className="font-medium text-slate-600 truncate">{resolvedLabel}</span>
+    <div className="space-y-2.5">
+      <div className="flex items-center justify-between text-xs gap-4">
+        <span className="font-medium text-slate-700 leading-snug">{resolvedLabel}</span>
         <span className="font-semibold text-slate-900 tabular-nums shrink-0">
           {formatPercent(clamped, lang)}
         </span>
       </div>
-      <Progress value={clamped} className="h-2 bg-slate-100" />
+      <Progress value={clamped} className="h-2.5 bg-slate-100" />
     </div>
   );
 }

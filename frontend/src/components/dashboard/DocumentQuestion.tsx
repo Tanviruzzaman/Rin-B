@@ -104,9 +104,9 @@ export function DocumentChecklist({
   const progressPct = items.length > 0 ? Math.round((answeredCount / items.length) * 100) : 0;
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 space-y-5">
-      <div className="space-y-3 border-b border-slate-100 pb-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="rounded-xl border border-slate-200 bg-white p-6 sm:p-7 space-y-6">
+      <div className="space-y-3.5 border-b border-slate-100 pb-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-bold text-slate-900">
               {t(
@@ -114,7 +114,7 @@ export function DocumentChecklist({
                 "Select Your Document Availability"
               )}
             </h2>
-            <p className="mt-0.5 text-xs text-slate-600">
+            <p className="mt-1 text-xs text-slate-600">
               {t(
                 "প্রতিটি কাগজের পাশে \"আছে\", \"নেই\" বা \"জানি না\" চাপুন — নিচের প্রস্তুতি (%) ও তালিকা সাথে সাথে আপডেট হবে।",
                 "Tap Yes, No, or Not sure for each item — your readiness % and missing-doc guide below update instantly."
@@ -133,7 +133,7 @@ export function DocumentChecklist({
         <Progress value={progressPct} className="h-2 bg-slate-100" />
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-4">
         {items.map((item, idx) => {
           const current = statuses[item.id];
           const neededLabels = item.needed_by
@@ -143,7 +143,7 @@ export function DocumentChecklist({
           return (
             <div
               key={item.id}
-              className={`rounded-xl border p-4 transition-colors ${
+              className={`rounded-xl border p-5 transition-colors ${
                 current === "yes"
                   ? "border-emerald-200 bg-emerald-50/40"
                   : current === "no"
@@ -153,7 +153,7 @@ export function DocumentChecklist({
                       : "border-slate-200 bg-[#f9fcfa]"
               }`}
             >
-              <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                 <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs font-bold text-slate-500 tabular-nums">
