@@ -258,12 +258,12 @@ export function AuthView({ initialMode = "signin" }: { initialMode?: AuthMode })
               <form onSubmit={handleSignInSubmit} className="space-y-4" noValidate>
                 <div className="space-y-1">
                   <h2 className="text-lg font-bold text-slate-900">
-                    {t("ইমেইল বা মোবাইল দিয়ে ঢুকুন", "Enter Your Credentials")}
+                    {t("ইমেইল ও পাসওয়ার্ড দিয়ে ঢুকুন", "Sign In with Email")}
                   </h2>
                   <p className="text-xs text-slate-500">
                     {t(
-                      "আগে অ্যাকাউন্ট খোলা থাকলে নিচের ঘরে তথ্য দিন।",
-                      "Use your registered email or mobile number and password."
+                      "আগে অ্যাকাউন্ট খোলা থাকলে নিচের ঘরে ইমেইল ও পাসওয়ার্ড দিন।",
+                      "Use your registered email address and password."
                     )}
                   </p>
                 </div>
@@ -273,18 +273,15 @@ export function AuthView({ initialMode = "signin" }: { initialMode?: AuthMode })
                     htmlFor="auth-signin-identifier"
                     className="block text-xs font-semibold text-slate-700"
                   >
-                    {t("ইমেইল বা মোবাইল নম্বর", "Email or Mobile Number")}
+                    {t("ইমেইল ঠিকানা", "Email Address")}
                   </label>
                   <Input
                     id="auth-signin-identifier"
-                    type="text"
-                    autoComplete="username"
+                    type="email"
+                    autoComplete="email"
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
-                    placeholder={t(
-                      "admin@rinbondhu.bd বা 017XXXXXXXX",
-                      "admin@rinbondhu.bd or 017XXXXXXXX"
-                    )}
+                    placeholder="admin@rinbondhu.bd"
                     className="h-11"
                     required
                   />
@@ -373,18 +370,15 @@ export function AuthView({ initialMode = "signin" }: { initialMode?: AuthMode })
                     htmlFor="auth-signup-identifier"
                     className="block text-xs font-semibold text-slate-700"
                   >
-                    {t("ইমেইল বা মোবাইল নম্বর", "Email or Mobile Number")}
+                    {t("ইমেইল ঠিকানা", "Email Address")}
                   </label>
                   <Input
                     id="auth-signup-identifier"
-                    type="text"
-                    autoComplete="username"
+                    type="email"
+                    autoComplete="email"
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
-                    placeholder={t(
-                      "you@example.com বা 017XXXXXXXX",
-                      "you@example.com or 017XXXXXXXX"
-                    )}
+                    placeholder="you@example.com"
                     className="h-11"
                     required
                   />

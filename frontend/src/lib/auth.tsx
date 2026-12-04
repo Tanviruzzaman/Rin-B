@@ -197,8 +197,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           ok: false,
           error:
             lang === "en"
-              ? "Please enter both email/mobile and password."
-              : "অনুগ্রহ করে ইমেইল/মোবাইল নম্বর এবং পাসওয়ার্ড দিন।",
+              ? "Please enter both email address and password."
+              : "অনুগ্রহ করে ইমেইল এবং পাসওয়ার্ড দিন।",
         };
       }
 
@@ -212,8 +212,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           ok: false,
           error:
             lang === "en"
-              ? "Invalid credentials. Check your email/mobile and password, or use the quick reviewer login."
-              : "ইমেইল/মোবাইল বা পাসওয়ার্ড সঠিক নয়। সঠিক তথ্য দিন অথবা পাশের ডেমো লগইন ব্যবহার করুন।",
+              ? "Invalid email or password. Check your details, or use the quick reviewer login."
+              : "ইমেইল বা পাসওয়ার্ড সঠিক নয়। সঠিক তথ্য দিন অথবা পাশের ডেমো লগইন ব্যবহার করুন।",
         };
       }
 
@@ -251,8 +251,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           ok: false,
           error:
             lang === "en"
-              ? "Enter your full name, email/mobile, and a password of at least 6 characters."
-              : "পূর্ণ নাম, ইমেইল/মোবাইল নম্বর এবং কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।",
+              ? "Enter your full name, a valid email address, and a password of at least 6 characters."
+              : "পূর্ণ নাম, সঠিক ইমেইল এবং কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।",
+        };
+      }
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normId)) {
+        return {
+          ok: false,
+          error:
+            lang === "en"
+              ? "Please enter a valid email address (e.g. name@example.com)."
+              : "অনুগ্রহ করে একটি সঠিক ইমেইল ঠিকানা দিন (যেমন: name@example.com)।",
         };
       }
 
@@ -266,8 +276,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           ok: false,
           error:
             lang === "en"
-              ? "An account already exists with this email or mobile. Please sign in instead."
-              : "এই ইমেইল বা মোবাইল নম্বর দিয়ে আগেই অ্যাকাউন্ট তৈরি করা আছে। অনুগ্রহ করে সাইন ইন করুন।",
+              ? "An account already exists with this email. Please sign in instead."
+              : "এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট তৈরি করা আছে। অনুগ্রহ করে সাইন ইন করুন।",
         };
       }
 

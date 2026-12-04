@@ -146,11 +146,11 @@ const FEATURES_LIST: FeatureGuideItem[] = [
     purposeEn:
       "Sign in or register from one unified page. Customers see borrower tools only, while Admin unlocks the Field Portal.",
     stepsBn: [
-      "নতুন গ্রাহক হলে 'নতুন অ্যাকাউন্ট' ট্যাবে গিয়ে নাম, মোবাইল/ইমেইল ও পাসওয়ার্ড দিয়ে অ্যাকাউন্ট খুলুন।",
+      "নতুন গ্রাহক হলে 'নতুন অ্যাকাউন্ট' ট্যাবে গিয়ে নাম, ইমেইল ও পাসওয়ার্ড দিয়ে অ্যাকাউন্ট খুলুন।",
       "অ্যাডমিন সুবিধা দেখতে 'সাইন ইন' পাতার ডান পাশের স্ট্যাটিক অ্যাডমিন বাটন দিয়ে সরাসরি ঢুকুন।",
     ],
     stepsEn: [
-      "Switch to the Create Account tab to register a new borrower profile in seconds.",
+      "Switch to the Create Account tab to register a new borrower profile using your name, email, and password.",
       "Use the Admin quick sign-in panel on the right of the Sign In page to view the full Admin portal.",
     ],
     ctaBn: "সাইন ইন পাতায় যান",
