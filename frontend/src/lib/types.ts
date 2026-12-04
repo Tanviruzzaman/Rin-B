@@ -256,3 +256,50 @@ export interface LeadSummary {
 export interface LeadsListResponse {
   leads: LeadSummary[];
 }
+
+export type ReportCategory =
+  | "branch_delay"
+  | "hidden_fee"
+  | "wrong_info"
+  | "document_help"
+  | "other";
+
+export type ReportStatus = "new" | "in_review" | "resolved";
+
+export interface CustomerReport {
+  id: string;
+  session_id: string;
+  reporter_email?: string;
+  reporter_name: string;
+  district: string;
+  loan_id: string;
+  institution: string;
+  product: string;
+  category: ReportCategory;
+  subject: string;
+  details: string;
+  status: ReportStatus;
+  admin_note?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateReportRequest {
+  session_id: string;
+  reporter_email?: string;
+  reporter_name: string;
+  district: string;
+  loan_id: string;
+  category: ReportCategory;
+  subject: string;
+  details: string;
+}
+
+export interface CreateReportResponse {
+  report: CustomerReport;
+}
+
+export interface ReportsListResponse {
+  reports: CustomerReport[];
+}
+

@@ -6,6 +6,7 @@ import type {
   BusinessType,
   CompareLoanItem,
   ContactMode,
+  CustomerReport,
   DocumentQuestionItem,
   DocumentStatus,
   LeadStatus,
@@ -13,6 +14,8 @@ import type {
   LoanMatch,
   LoanType,
   MasterDocument,
+  ReportCategory,
+  ReportStatus,
   SourceCitation,
   UserProfileInput,
 } from "./types";
@@ -817,6 +820,7 @@ interface SessionRecord {
 const globalStores = globalThis as typeof globalThis & {
   __rinbondhuSessions?: Map<string, SessionRecord>;
   __rinbondhuLeads?: StoredLead[];
+  __rinbondhuReports?: CustomerReport[];
 };
 
 const sessionStore: Map<string, SessionRecord> =
@@ -929,6 +933,111 @@ const INITIAL_LEADS: StoredLead[] = [
     status: "new",
     created_at: "2026-12-02T08:30:00Z",
   },
+  {
+    id: "ld-1006",
+    session_id: "seed-6",
+    name: "জহিরুল ইসলাম",
+    district: "ঢাকা",
+    loan_id: "bb-refinance-cmsme",
+    institution: "Bangladesh Bank",
+    product: "CMSME 7% Refinance",
+    loan_amount: 450000,
+    eligibility_score: 92,
+    document_readiness: 85,
+    contact_mode: "bank_contact",
+    status: "contacted",
+    created_at: "2026-12-03T11:10:00Z",
+  },
+  {
+    id: "ld-1007",
+    session_id: "seed-7",
+    name: "নাসরিন সুলতানা",
+    district: "চট্টগ্রাম",
+    loan_id: "smef-gunoboti",
+    institution: "SME Foundation",
+    product: "Women Entrepreneur Gunoboti",
+    loan_amount: 250000,
+    eligibility_score: 96,
+    document_readiness: 100,
+    contact_mode: "bank_contact",
+    status: "approved",
+    created_at: "2026-12-03T15:25:00Z",
+  },
+  {
+    id: "ld-1008",
+    session_id: "seed-8",
+    name: "তানভীর আহমেদ",
+    district: "রাজশাহী",
+    loan_id: "asa-sme",
+    institution: "ASA",
+    product: "SME",
+    loan_amount: 180000,
+    eligibility_score: 89,
+    document_readiness: 75,
+    contact_mode: "self_visit",
+    status: "new",
+    created_at: "2026-12-04T06:45:00Z",
+  },
+  {
+    id: "ld-1009",
+    session_id: "seed-9",
+    name: "ফরিদা ইয়াসমিন",
+    district: "সিলেট",
+    loan_id: "smef-gunoboti",
+    institution: "SME Foundation",
+    product: "Women Entrepreneur Gunoboti",
+    loan_amount: 300000,
+    eligibility_score: 93,
+    document_readiness: 90,
+    contact_mode: "bank_contact",
+    status: "contacted",
+    created_at: "2026-12-04T09:15:00Z",
+  },
+  {
+    id: "ld-1010",
+    session_id: "seed-10",
+    name: "শফিকুল আলম",
+    district: "খুলনা",
+    loan_id: "brac-dabi",
+    institution: "BRAC",
+    product: "Dabi",
+    loan_amount: 90000,
+    eligibility_score: 87,
+    document_readiness: 80,
+    contact_mode: "self_visit",
+    status: "approved",
+    created_at: "2026-11-18T10:00:00Z",
+  },
+  {
+    id: "ld-1011",
+    session_id: "seed-11",
+    name: "রোকসানা পারভীন",
+    district: "বগুড়া",
+    loan_id: "brac-dabi",
+    institution: "BRAC",
+    product: "Dabi",
+    loan_amount: 100000,
+    eligibility_score: 90,
+    document_readiness: 100,
+    contact_mode: "bank_contact",
+    status: "approved",
+    created_at: "2026-11-22T12:30:00Z",
+  },
+  {
+    id: "ld-1012",
+    session_id: "seed-12",
+    name: "মাহবুবুর রহমান",
+    district: "ময়মনসিংহ",
+    loan_id: "krishi-foshol",
+    institution: "Bangladesh Krishi Bank",
+    product: "Agri & Livestock 8%",
+    loan_amount: 140000,
+    eligibility_score: 91,
+    document_readiness: 90,
+    contact_mode: "bank_contact",
+    status: "contacted",
+    created_at: "2026-11-26T16:10:00Z",
+  },
 ];
 
 const leadsStore: StoredLead[] =
@@ -1009,6 +1118,228 @@ export function updateLeadStatus(leadId: string, status: LeadStatus): LeadSummar
 
 export function getLeadById(leadId: string): StoredLead | undefined {
   return leadsStore.find((l) => l.id === leadId);
+}
+
+const INITIAL_REPORTS: CustomerReport[] = [
+  {
+    id: "rp-1001",
+    session_id: "seed-customer-1",
+    reporter_email: "customer@rinbondhu.bd",
+    reporter_name: "রহিম স্টোর (গ্রাহক)",
+    district: "ঢাকা",
+    loan_id: "brac-dabi",
+    institution: "BRAC",
+    product: "Dabi",
+    category: "branch_delay",
+    subject: "শাখায় কাগজ জমা দেওয়ার পর এখনো কল পাইনি",
+    details:
+      "গত সোমবার ট্রেড লাইসেন্স ও NID কপি প্রস্তুত করে আবেদন অনুরোধ পাঠিয়েছিলাম, এখনো শাখা থেকে কেউ যোগাযোগ করেননি।",
+    status: "in_review",
+    admin_note: "মিরপুর শাখার মাঠকর্মীকে জানানো হয়েছে; আগামী কর্মদিবসে আপনার সাথে যোগাযোগ করা হবে।",
+    created_at: "2026-12-01T09:30:00Z",
+    updated_at: "2026-12-02T11:15:00Z",
+  },
+  {
+    id: "rp-1002",
+    session_id: "seed-customer-1",
+    reporter_email: "customer@rinbondhu.bd",
+    reporter_name: "রহিম স্টোর (গ্রাহক)",
+    district: "ঢাকা",
+    loan_id: "bb-refinance-cmsme",
+    institution: "Bangladesh Bank",
+    product: "CMSME 7% Refinance",
+    category: "document_help",
+    subject: "৬ মাসের ব্যাংক স্টেটমেন্ট ছাড়া আবেদন করা যাবে কিনা",
+    details:
+      "আমার দোকানের দৈনিক হিসাবের খাতা আছে কিন্তু ব্যাংক অ্যাকাউন্ট নতুন—কত দিনের স্টেটমেন্ট লাগবে জানতে চাই।",
+    status: "resolved",
+    admin_note:
+      "৭% পুনঃঅর্থায়ন ঋণের জন্য কমপক্ষে ৬ মাসের ব্যাংক স্টেটমেন্ট প্রয়োজন; বিকল্প হিসেবে ব্র্যাক দাবি বা আশা এসএমই স্কিমে দোকান হিসাবের খাতা দিয়ে আবেদন করতে পারেন।",
+    created_at: "2026-11-29T13:10:00Z",
+    updated_at: "2026-11-30T16:40:00Z",
+  },
+  {
+    id: "rp-1003",
+    session_id: "seed-report-3",
+    reporter_name: "নাসরিন আক্তার",
+    district: "গাজীপুর",
+    loan_id: "smef-gunoboti",
+    institution: "SME Foundation",
+    product: "Women Entrepreneur Gunoboti",
+    category: "hidden_fee",
+    subject: "বাইরের এক ব্যক্তি ফরম পূরণের জন্য আলাদা টাকা দাবি করেছে",
+    details:
+      "শাখার বাইরে একজন মধ্যস্থতাকারী নারী উদ্যোক্তা ঋণের ফরম করে দেওয়ার কথা বলে ১,০০০ টাকা চেয়েছেন।",
+    status: "new",
+    created_at: "2026-12-02T10:05:00Z",
+    updated_at: "2026-12-02T10:05:00Z",
+  },
+  {
+    id: "rp-1004",
+    session_id: "seed-report-4",
+    reporter_name: "মোঃ সোহেল রানা",
+    district: "বগুড়া",
+    loan_id: "asa-sme",
+    institution: "ASA",
+    product: "SME",
+    category: "wrong_info",
+    subject: "২৪ মাস মেয়াদে কিস্তি ও প্রসেসিং ফি সম্পর্কে স্পষ্ট তথ্য চাই",
+    details:
+      "স্থানীয় শাখায় প্রসেসিং ফি সম্পর্কে ভিন্ন তথ্য দেওয়া হয়েছে; সঠিক নিয়ম জানলে উপকার হয়।",
+    status: "in_review",
+    admin_note: "বগুড়া আঞ্চলিক অফিস থেকে সর্বশেষ সার্ভিস চার্জ চার্ট যাচাই করা হচ্ছে।",
+    created_at: "2026-12-01T15:20:00Z",
+    updated_at: "2026-12-02T08:45:00Z",
+  },
+  {
+    id: "rp-1005",
+    session_id: "seed-report-5",
+    reporter_name: "ফরিদ আহমেদ",
+    district: "দিনাজপুর",
+    loan_id: "krishi-foshol",
+    institution: "Bangladesh Krishi Bank",
+    product: "Agri & Livestock 8%",
+    category: "document_help",
+    subject: "কৃষি উপকরণ কার্ড হারিয়ে গেছে, বিকল্প কী কাগজ লাগবে?",
+    details:
+      "আমার জমির খতিয়ান ও NID আছে, কিন্তু কৃষি কার্ড খুঁজে পাচ্ছি না। শাখায় গেলে কোন কাগজ নেব?",
+    status: "resolved",
+    admin_note: "জমির খতিয়ান/বর্গা চুক্তির সাথে ইউনিয়ন কৃষি অফিসারের প্রত্যয়নপত্র নিলেই চলবে।",
+    created_at: "2026-11-28T11:00:00Z",
+    updated_at: "2026-11-29T10:20:00Z",
+  },
+];
+
+const reportsStore: CustomerReport[] =
+  globalStores.__rinbondhuReports ??
+  (globalStores.__rinbondhuReports = [...INITIAL_REPORTS]);
+
+export function listReports(filters?: {
+  institution?: string;
+  status?: string;
+  category?: string;
+  session_id?: string;
+  reporter_email?: string;
+}): CustomerReport[] {
+  const emailFilter = filters?.reporter_email?.trim().toLowerCase();
+  const sessionFilter = filters?.session_id?.trim();
+
+  return reportsStore.filter((report) => {
+    if (filters?.institution && filters.institution !== "all" && report.institution !== filters.institution) {
+      return false;
+    }
+    if (filters?.status && filters.status !== "all" && report.status !== filters.status) {
+      return false;
+    }
+    if (filters?.category && filters.category !== "all" && report.category !== filters.category) {
+      return false;
+    }
+    if (emailFilter && sessionFilter) {
+      const matchesEmail = report.reporter_email?.toLowerCase() === emailFilter;
+      const matchesSession = report.session_id === sessionFilter;
+      if (!matchesEmail && !matchesSession) return false;
+    } else if (emailFilter) {
+      if (report.reporter_email?.toLowerCase() !== emailFilter) return false;
+    } else if (sessionFilter) {
+      if (report.session_id !== sessionFilter) return false;
+    }
+    return true;
+  });
+}
+
+export function addReport(input: {
+  session_id: string;
+  reporter_email?: string;
+  reporter_name: string;
+  district: string;
+  loan_id: string;
+  category: ReportCategory;
+  subject: string;
+  details: string;
+}): CustomerReport {
+  const scheme = LOAN_SCHEMES.find((s) => s.loan_id === input.loan_id) ?? LOAN_SCHEMES[0];
+  const now = new Date().toISOString();
+  const created: CustomerReport = {
+    id: `rp-${Math.floor(1006 + Math.random() * 8990)}`,
+    session_id: input.session_id.trim() || "default-session",
+    reporter_email: input.reporter_email?.trim().toLowerCase() || undefined,
+    reporter_name: input.reporter_name.trim() || "গ্রাহক",
+    district: input.district.trim() || "ঢাকা",
+    loan_id: scheme.loan_id,
+    institution: scheme.institution,
+    product: scheme.product,
+    category: input.category,
+    subject: input.subject.trim(),
+    details: input.details.trim(),
+    status: "new",
+    created_at: now,
+    updated_at: now,
+  };
+  reportsStore.unshift(created);
+  return created;
+}
+
+export function updateReport(
+  reportId: string,
+  status: ReportStatus,
+  adminNote?: string
+): CustomerReport | null {
+  const target = reportsStore.find((r) => r.id === reportId);
+  if (!target) return null;
+  target.status = status;
+  if (typeof adminNote === "string") {
+    target.admin_note = adminNote.trim() || undefined;
+  }
+  target.updated_at = new Date().toISOString();
+  return target;
+}
+
+export function inferLoanIdsFromChat(
+  sources: Array<{ institution: string; product: string }> = [],
+  text = ""
+): string[] {
+  const matched = new Set<string>();
+  const lowerText = text.toLowerCase();
+
+  for (const src of sources) {
+    const inst = src.institution.toLowerCase();
+    const prod = src.product.toLowerCase();
+    for (const scheme of LOAN_SCHEMES) {
+      const schemeInst = scheme.institution.toLowerCase();
+      const schemeProd = scheme.product.toLowerCase();
+      if (
+        (inst && (schemeInst.includes(inst) || inst.includes(schemeInst))) ||
+        (prod && (schemeProd.includes(prod) || prod.includes(schemeProd)))
+      ) {
+        matched.add(scheme.loan_id);
+      }
+    }
+  }
+
+  const keywordRules: Array<{ loanId: string; pattern: RegExp }> = [
+    { loanId: "brac-dabi", pattern: /(ব্র্যাক|brac|দাবি|dabi)/i },
+    { loanId: "asa-sme", pattern: /(আশা|\basa\b)/i },
+    {
+      loanId: "smef-gunoboti",
+      pattern: /(এসএমই|smef|গুণবতী|gunoboti|নারী উদ্যোক্তা|women entrepreneur)/i,
+    },
+    {
+      loanId: "bb-refinance-cmsme",
+      pattern: /(বাংলাদেশ ব্যাংক|bangladesh bank|সিএমএসএমই|cmsme|পুনঃঅর্থায়ন|refinance|7%|৭%)/i,
+    },
+    {
+      loanId: "krishi-foshol",
+      pattern: /(কৃষি|krishi|খামার|পোল্ট্রি|হাঁস-মুরগি|livestock|agri|8%|৮%)/i,
+    },
+  ];
+
+  for (const rule of keywordRules) {
+    if (rule.pattern.test(lowerText)) {
+      matched.add(rule.loanId);
+    }
+  }
+
+  return Array.from(matched);
 }
 
 export function answerPolicyQuestion(

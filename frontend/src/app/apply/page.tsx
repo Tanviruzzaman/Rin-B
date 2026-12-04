@@ -3,12 +3,13 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Building2, PhoneCall } from "lucide-react";
+import { ArrowLeft, Building2, PhoneCall, RotateCcw } from "lucide-react";
 import { Disclaimer } from "@/components/Disclaimer";
 import { LeadForm } from "@/components/apply/LeadForm";
 import { SelfVisitSummary } from "@/components/apply/SelfVisitSummary";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { formatDigits, formatTaka } from "@/lib/format";
 import { useLanguage } from "@/lib/i18n";
 import { calculateEmi, LOAN_SCHEMES } from "@/lib/policy-store";
@@ -17,7 +18,16 @@ import type { MasterDocument } from "@/lib/types";
 
 function ApplyContent() {
   const { lang, t } = useLanguage();
+  const { user } = useAuth();
   const searchParams = useSearchParams();
+  const reapplyId = searchParams.get("reapply");
+  const initialDistrict = searchParams.get("district") || "ঢাকা";
+  const defaultApplicantName = user
+    ? lang === "en"
+      ? user.name_en ?? user.name
+      : user.name
+    : "";
+
   const [sessionId, setSessionId] = useState("default-session");
   const [loanId, setLoanId] = useState<string>(
     searchParams.get("loan") || "brac-dabi"
@@ -69,7 +79,7 @@ function ApplyContent() {
       <div className="print-hidden flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-5">
         <div className="space-y-1">
           <Link
-            href="/dashboard"
+            href="/"
             className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-primary"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -110,6 +120,23 @@ function ApplyContent() {
         </select>
       </div>
 
+      {reapplyId && (
+        <div className="print-hidden flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs text-emerald-950">
+          <div className="flex items-center gap-2">
+            <RotateCcw className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
+            <span>
+              {t(
+                `আগের লোন রিপোর্ট (${reapplyId}) থেকে পুনরায় ফর্ম পূরণ করছেন — প্রতিষ্ঠান, টাকার পরিমাণ ও জেলা আগে থেকেই বসানো হয়েছে।`,
+                `Re-filling application from Loan Report (${reapplyId}) — scheme, amount, and district have been pre-filled.`
+              )}
+            </span>
+          </div>
+          <Link href="/reports" className="font-semibold text-primary hover:underline whitespace-nowrap">
+            {t("লোন রিপোর্টে ফিরুন →", "Back to Loan Report →")}
+          </Link>
+        </div>
+      )}
+
       <Tabs defaultValue="bank_contact" className="space-y-5">
         <TabsList className="print-hidden grid w-full grid-cols-2 h-auto p-1">
           <TabsTrigger value="bank_contact" className="h-10 gap-2 text-xs sm:text-sm">
@@ -126,17 +153,21 @@ function ApplyContent() {
 
         <TabsContent value="bank_contact">
           <LeadForm
+            key={`${scheme.loan_id}-${reapplyId ?? "new"}`}
             sessionId={sessionId}
             loanId={scheme.loan_id}
             institution={lang === "en" ? scheme.institution : scheme.institution_bn}
             product={lang === "en" ? scheme.product : scheme.product_bn}
             loanAmount={loanAmount}
             readyDocuments={readyDocs}
+            initialDistrict={initialDistrict}
+            initialName={defaultApplicantName}
           />
         </TabsContent>
 
         <TabsContent value="self_visit">
           <SelfVisitSummary
+            key={`${scheme.loan_id}-${reapplyId ?? "new"}-sv`}
             sessionId={sessionId}
             scheme={scheme}
             loanAmount={loanAmount}
@@ -144,9 +175,25 @@ function ApplyContent() {
             emi={emi}
             readyDocIds={readyDocs}
             masterDocuments={masterDocs}
+            initialDistrict={initialDistrict}
           />
         </TabsContent>
       </Tabs>
+
+      <div className="print-hidden flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3.5 text-xs">
+        <span className="text-slate-600">
+          {t(
+            "আপনার সব লোন আবেদনের রিপোর্ট দেখতে এবং একই লোনে আবার ফর্ম পূরণ করতে লোন রিপোর্ট পাতা দেখুন।",
+            "View all your loan application records and re-apply anytime in My Loan Report."
+          )}
+        </span>
+        <Link
+          href="/reports"
+          className="font-semibold text-primary hover:underline whitespace-nowrap"
+        >
+          {t("আমার লোন রিপোর্ট দেখুন →", "Go to My Loan Report →")}
+        </Link>
+      </div>
 
       <Disclaimer />
     </div>

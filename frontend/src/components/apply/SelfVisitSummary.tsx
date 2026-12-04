@@ -18,6 +18,7 @@ interface SelfVisitSummaryProps {
   emi: number;
   readyDocIds: string[];
   masterDocuments: MasterDocument[];
+  initialDistrict?: string;
 }
 
 export function SelfVisitSummary({
@@ -28,9 +29,10 @@ export function SelfVisitSummary({
   emi,
   readyDocIds,
   masterDocuments,
+  initialDistrict,
 }: SelfVisitSummaryProps) {
   const { lang, t } = useLanguage();
-  const [district, setDistrict] = useState("ঢাকা");
+  const [district, setDistrict] = useState(initialDistrict || "ঢাকা");
   const [leadId, setLeadId] = useState<string | null>(null);
   const [logging, setLogging] = useState(false);
 

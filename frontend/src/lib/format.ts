@@ -1,4 +1,12 @@
-import type { AffordabilityLevel, BusinessType, ContactMode, LeadStatus, LoanType } from "./types";
+import type {
+  AffordabilityLevel,
+  BusinessType,
+  ContactMode,
+  LeadStatus,
+  LoanType,
+  ReportCategory,
+  ReportStatus,
+} from "./types";
 import type { Lang } from "./i18n";
 
 const BANGLA_DIGITS = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"] as const;
@@ -186,3 +194,63 @@ export const BD_DISTRICTS: Array<{ bn: string; en: string }> = [
   { bn: "ফরিদপুর", en: "Faridpur" },
   { bn: "পাবনা", en: "Pabna" },
 ];
+
+export const REPORT_CATEGORY_OPTIONS: Array<{
+  value: ReportCategory;
+  bn: string;
+  en: string;
+}> = [
+  {
+    value: "branch_delay",
+    bn: "শাখায় দেরি বা অসহযোগিতা",
+    en: "Branch Delay / Support Issue",
+  },
+  {
+    value: "hidden_fee",
+    bn: "অতিরিক্ত ফি বা দালাল সমস্যা",
+    en: "Hidden Fee / Middleman Issue",
+  },
+  {
+    value: "document_help",
+    bn: "কাগজপত্র নিয়ে সহায়তা প্রয়োজন",
+    en: "Document Guidance Needed",
+  },
+  {
+    value: "wrong_info",
+    bn: "ভুল তথ্য বা শর্তের অমিল",
+    en: "Incorrect Scheme Info / Mismatch",
+  },
+  {
+    value: "other",
+    bn: "অন্যান্য মতামত বা অভিযোগ",
+    en: "Other Feedback or Issue",
+  },
+];
+
+export function getReportCategoryLabel(category: ReportCategory, lang: Lang = "bn"): string {
+  const match = REPORT_CATEGORY_OPTIONS.find((item) => item.value === category);
+  if (!match) return category;
+  return lang === "en" ? match.en : match.bn;
+}
+
+export function getReportStatusLabel(status: ReportStatus, lang: Lang = "bn"): string {
+  if (lang === "en") {
+    switch (status) {
+      case "new":
+        return "New";
+      case "in_review":
+        return "In Review";
+      case "resolved":
+        return "Resolved";
+    }
+  }
+  switch (status) {
+    case "new":
+      return "নতুন";
+    case "in_review":
+      return "যাচাই চলছে";
+    case "resolved":
+      return "সমাধান হয়েছে";
+  }
+}
+

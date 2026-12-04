@@ -9,19 +9,19 @@ import { useAuth } from "@/lib/auth";
 import { LanguageToggle, useLanguage } from "@/lib/i18n";
 
 const CUSTOMER_NAV_LINKS = [
-  { href: "/", bn: "হোম", en: "Home" },
+  { href: "/", bn: "ড্যাশবোর্ড", en: "Dashboard" },
   { href: "/chat", bn: "AI লোন উপদেষ্টা", en: "AI Advisor" },
-  { href: "/dashboard", bn: "কিস্তি ও যোগ্যতা", en: "EMI & Eligibility" },
-  { href: "/compare", bn: "তুলনা", en: "Compare" },
-  { href: "/features", bn: "ব্যবহার নির্দেশিকা", en: "Guide" },
+  { href: "/eligibility", bn: "কিস্তি ও যোগ্যতা", en: "EMI & Eligibility" },
+  { href: "/reports", bn: "আমার রিপোর্ট", en: "My Reports" },
+  { href: "/features", bn: "নির্দেশিকা", en: "Guide" },
 ];
 
 const ADMIN_NAV_LINKS = [
-  { href: "/", bn: "হোম", en: "Home" },
+  { href: "/", bn: "ড্যাশবোর্ড", en: "Dashboard" },
   { href: "/chat", bn: "AI লোন উপদেষ্টা", en: "AI Advisor" },
-  { href: "/dashboard", bn: "কিস্তি ও যোগ্যতা", en: "EMI & Eligibility" },
-  { href: "/compare", bn: "তুলনা", en: "Compare" },
-  { href: "/features", bn: "ব্যবহার নির্দেশিকা", en: "Guide" },
+  { href: "/eligibility", bn: "কিস্তি ও যোগ্যতা", en: "EMI & Eligibility" },
+  { href: "/reports", bn: "রিপোর্ট", en: "Reports" },
+  { href: "/features", bn: "নির্দেশিকা", en: "Guide" },
   { href: "/lender", bn: "ফিল্ড পোর্টাল", en: "Field Portal" },
 ];
 
@@ -56,17 +56,19 @@ export function Navbar() {
 
         {/* Zone 2: Clean single-line text navigation links */}
         <nav
-          className="hidden md:flex items-center gap-6 lg:gap-7"
+          className="hidden md:flex items-center gap-4 lg:gap-6"
           aria-label={t("প্রধান নেভিগেশন", "Main navigation")}
         >
           {navLinks.map((link) => {
             const active =
-              link.href === "/" ? pathname === "/" : pathname?.startsWith(link.href);
+              link.href === "/"
+                ? pathname === "/" || pathname === "/dashboard"
+                : pathname?.startsWith(link.href);
             return (
               <Link
                 key={link.href}
                 href={link.href}
-                className={`text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150 py-1 border-b-2 ${
+                className={`text-[13px] lg:text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150 py-1 border-b-2 ${
                   active
                     ? "border-primary text-primary"
                     : "border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300"

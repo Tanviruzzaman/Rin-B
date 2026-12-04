@@ -6,6 +6,8 @@ import type {
   CompareLoansResponse,
   CreateLeadRequest,
   CreateLeadResponse,
+  CreateReportRequest,
+  CreateReportResponse,
   DocumentQuestionsRequest,
   DocumentQuestionsResponse,
   DocumentsMasterResponse,
@@ -19,6 +21,9 @@ import type {
   OffersHighlightResponse,
   ProfileDocumentsRequest,
   ProfileResponse,
+  CustomerReport,
+  ReportStatus,
+  ReportsListResponse,
   SelectLoanRequest,
   SelectLoanResponse,
   VoiceQueryResponse,
@@ -210,4 +215,52 @@ export const api = {
     const baseUrl = getBaseUrl();
     return `${baseUrl}/api/leads/${encodeURIComponent(leadId)}/summary-pdf`;
   },
+
+  listReports(filters?: {
+    institution?: string;
+    status?: string;
+    category?: string;
+    session_id?: string;
+    reporter_email?: string;
+  }): Promise<ReportsListResponse> {
+    const params = new URLSearchParams();
+    if (filters?.institution && filters.institution !== "all") {
+      params.set("institution", filters.institution);
+    }
+    if (filters?.status && filters.status !== "all") {
+      params.set("status", filters.status);
+    }
+    if (filters?.category && filters.category !== "all") {
+      params.set("category", filters.category);
+    }
+    if (filters?.session_id) {
+      params.set("session_id", filters.session_id);
+    }
+    if (filters?.reporter_email) {
+      params.set("reporter_email", filters.reporter_email);
+    }
+    const qs = params.toString();
+    return fetchWithRetry<ReportsListResponse>(`/api/reports${qs ? `?${qs}` : ""}`, {
+      method: "GET",
+    });
+  },
+
+  createReport(payload: CreateReportRequest): Promise<CreateReportResponse> {
+    return fetchWithRetry<CreateReportResponse>("/api/reports", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateReport(
+    id: string,
+    status: ReportStatus,
+    admin_note?: string
+  ): Promise<{ report: CustomerReport }> {
+    return fetchWithRetry<{ report: CustomerReport }>("/api/reports", {
+      method: "PATCH",
+      body: JSON.stringify({ id, status, admin_note }),
+    });
+  },
 };
+

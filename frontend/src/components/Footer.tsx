@@ -27,14 +27,17 @@ export function Footer() {
         </div>
 
         <div className="flex flex-wrap items-center gap-5 text-slate-600">
+          <Link href="/" className="hover:text-slate-900 transition-colors">
+            {t("ড্যাশবোর্ড", "Dashboard")}
+          </Link>
           <Link href="/chat" className="hover:text-slate-900 transition-colors">
             {t("AI লোন উপদেষ্টা", "AI Advisor")}
           </Link>
-          <Link href="/dashboard" className="hover:text-slate-900 transition-colors">
+          <Link href="/eligibility" className="hover:text-slate-900 transition-colors">
             {t("কিস্তি ও যোগ্যতা", "EMI & Eligibility")}
           </Link>
-          <Link href="/compare" className="hover:text-slate-900 transition-colors">
-            {t("তুলনা", "Compare")}
+          <Link href="/reports" className="hover:text-slate-900 transition-colors">
+            {t("আমার রিপোর্ট", "My Reports")}
           </Link>
           <Link href="/features" className="hover:text-slate-900 transition-colors">
             {t("ব্যবহার নির্দেশিকা", "Feature Guide")}

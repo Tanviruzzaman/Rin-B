@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, PhoneCall } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, CheckCircle2, PhoneCall } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -18,6 +19,8 @@ interface LeadFormProps {
   product: string;
   loanAmount: number;
   readyDocuments: string[];
+  initialDistrict?: string;
+  initialName?: string;
 }
 
 export function LeadForm({
@@ -27,11 +30,13 @@ export function LeadForm({
   product,
   loanAmount,
   readyDocuments,
+  initialDistrict,
+  initialName,
 }: LeadFormProps) {
   const { lang, t } = useLanguage();
-  const [name, setName] = useState("");
+  const [name, setName] = useState(initialName || "");
   const [phone, setPhone] = useState("");
-  const [district, setDistrict] = useState("ঢাকা");
+  const [district, setDistrict] = useState(initialDistrict || "ঢাকা");
   const [consent, setConsent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -127,6 +132,21 @@ export function LeadForm({
             `A field officer from ${institution} (${product}) will contact you on the next working day. Please keep your original documents ready.`
           )}
         </p>
+        <div className="flex flex-wrap items-center gap-3 pt-1">
+          <Link
+            href="/reports"
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-xs font-semibold text-white hover:bg-emerald-800 transition-colors"
+          >
+            <span>{t("আমার আবেদন ও রিপোর্ট দেখুন", "Track Status & My Reports")}</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+          <Link
+            href="/"
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition-colors"
+          >
+            <span>{t("আরেকটি লোন দেখুন", "Browse More Loans")}</span>
+          </Link>
+        </div>
       </div>
     );
   }

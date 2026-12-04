@@ -24,14 +24,18 @@ import {
   getBusinessTypeLabel,
 } from "@/lib/format";
 import { useLanguage } from "@/lib/i18n";
+import { inferLoanIdsFromChat, LOAN_SCHEMES } from "@/lib/policy-store";
 import {
+  clearChatLoanContext,
   createChatThreadId,
   getSessionId,
   loadChatHistory,
   saveChatHistory,
+  saveChatLoanContext,
   type ChatHistoryProfile,
   type ChatHistoryThread,
 } from "@/lib/session";
+import type { SourceCitation } from "@/lib/types";
 
 const STARTER_TOPICS_BN = [
   "আমার মুদি দোকান, মাসে ৩০ হাজার আয়, ১ লাখ টাকা লোন পেতে ব্র্যাক দাবি লোনের কী কী কাগজ লাগে?",
@@ -79,6 +83,9 @@ export default function ChatPage() {
   const [consentForDashboard, setConsentForDashboard] = useState(true);
   const [historyThreads, setHistoryThreads] = useState<ChatHistoryThread[]>([]);
   const [activeThreadId, setActiveThreadId] = useState<string>("new-chat-initial");
+  const [llmSuggestedLoanIds, setLlmSuggestedLoanIds] = useState<string[]>([]);
+  const [lastLlmAnswer, setLastLlmAnswer] = useState<string>("");
+  const [lastSources, setLastSources] = useState<SourceCitation[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -207,6 +214,25 @@ export default function ChatPage() {
       const nextMessages = [...withUser, assistantMsg];
       setMessages(nextMessages);
       persistThread(threadId, nextMessages, updatedProfile);
+
+      const newlyInferred = inferLoanIdsFromChat(
+        chatRes.sources ?? [],
+        `${trimmed} ${chatRes.answer}`
+      );
+      const mergedLoanIds = Array.from(
+        new Set([...newlyInferred, ...llmSuggestedLoanIds])
+      );
+      setLlmSuggestedLoanIds(mergedLoanIds);
+      setLastLlmAnswer(chatRes.answer);
+      setLastSources(chatRes.sources ?? []);
+      saveChatLoanContext({
+        profile: updatedProfile,
+        suggestedLoanIds: mergedLoanIds,
+        llmAnswer: chatRes.answer,
+        lastQuestion: trimmed,
+        sources: chatRes.sources ?? [],
+        updatedAt: new Date().toISOString(),
+      });
     } catch (err) {
       setError(
         err instanceof Error
@@ -265,6 +291,25 @@ export default function ChatPage() {
       const nextMessages = [...messages, userMsg, assistantMsg];
       setMessages(nextMessages);
       persistThread(threadId, nextMessages, updatedProfile);
+
+      const newlyInferred = inferLoanIdsFromChat(
+        res.sources ?? [],
+        `${res.transcript} ${res.answer}`
+      );
+      const mergedLoanIds = Array.from(
+        new Set([...newlyInferred, ...llmSuggestedLoanIds])
+      );
+      setLlmSuggestedLoanIds(mergedLoanIds);
+      setLastLlmAnswer(res.answer);
+      setLastSources(res.sources ?? []);
+      saveChatLoanContext({
+        profile: updatedProfile,
+        suggestedLoanIds: mergedLoanIds,
+        llmAnswer: res.answer,
+        lastQuestion: res.transcript,
+        sources: res.sources ?? [],
+        updatedAt: new Date().toISOString(),
+      });
     } catch (err) {
       setError(
         err instanceof Error
@@ -284,6 +329,9 @@ export default function ChatPage() {
     setMessages([]);
     setExtractedProfile(EMPTY_PROFILE);
     setLastUserMessage("");
+    setLlmSuggestedLoanIds([]);
+    setLastLlmAnswer("");
+    setLastSources([]);
     setError(null);
     setInput("");
   };
@@ -293,7 +341,14 @@ export default function ChatPage() {
     setMessages(thread.messages);
     setExtractedProfile(thread.profile ?? EMPTY_PROFILE);
     const lastUser = [...thread.messages].reverse().find((m) => m.role === "user");
+    const lastAssistant = [...thread.messages].reverse().find((m) => m.role === "assistant");
     setLastUserMessage(lastUser?.text ?? "");
+    const allSources = thread.messages.flatMap((m) => m.sources ?? []);
+    const allText = thread.messages.map((m) => m.text).join(" ");
+    const inferred = inferLoanIdsFromChat(allSources, allText);
+    setLlmSuggestedLoanIds(inferred);
+    setLastLlmAnswer(lastAssistant?.text ?? "");
+    setLastSources(lastAssistant?.sources ?? []);
     setError(null);
   };
 
@@ -312,7 +367,8 @@ export default function ChatPage() {
     const sessionId = getSessionId();
 
     if (!consentForDashboard) {
-      router.push("/dashboard");
+      clearChatLoanContext();
+      router.push("/");
       return;
     }
 
@@ -341,7 +397,20 @@ export default function ChatPage() {
       }
     }
 
+    saveChatLoanContext({
+      profile: extractedProfile,
+      suggestedLoanIds: llmSuggestedLoanIds,
+      llmAnswer: lastLlmAnswer,
+      lastQuestion: lastUserMessage,
+      sources: lastSources,
+      updatedAt: new Date().toISOString(),
+    });
+
     const params = new URLSearchParams();
+    params.set("source", "chat");
+    if (llmSuggestedLoanIds.length > 0) {
+      params.set("loans", llmSuggestedLoanIds.slice(0, 3).join(","));
+    }
     if (extractedProfile.business_type) {
       params.set("business", String(extractedProfile.business_type));
     }
@@ -356,7 +425,7 @@ export default function ChatPage() {
     }
 
     const qs = params.toString();
-    router.push(qs ? `/dashboard?${qs}` : "/dashboard");
+    router.push(`/?${qs}`);
   };
 
   const hasExtractedInfo = Boolean(
@@ -586,6 +655,28 @@ export default function ChatPage() {
                 </p>
               </div>
             </div>
+
+            {llmSuggestedLoanIds.length > 0 && (
+              <div className="space-y-1.5 border-t border-slate-100 pt-3">
+                <p className="text-xs font-semibold text-slate-700">
+                  {t("AI প্রস্তাবিত প্রতিষ্ঠান:", "AI Suggested Institutions:")}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {llmSuggestedLoanIds.slice(0, 3).map((id) => {
+                    const s = LOAN_SCHEMES.find((item) => item.loan_id === id);
+                    if (!s) return null;
+                    return (
+                      <span
+                        key={id}
+                        className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-primary"
+                      >
+                        {lang === "en" ? s.institution : s.institution_bn}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             <label className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-[#f6faf7] p-3 cursor-pointer">
               <Checkbox

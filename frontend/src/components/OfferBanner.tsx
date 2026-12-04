@@ -82,7 +82,7 @@ export function OfferBanner() {
 
         {current && (
           <Link
-            href={`/dashboard?highlight=${encodeURIComponent(current.loan_id)}`}
+            href={`/?highlight=${encodeURIComponent(current.loan_id)}`}
             className="inline-flex items-center gap-1 font-semibold text-primary hover:underline whitespace-nowrap shrink-0 ml-auto"
           >
             <span>{t("বিস্তারিত দেখুন", "View Details")}</span>

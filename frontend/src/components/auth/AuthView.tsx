@@ -54,7 +54,7 @@ export function AuthView({ initialMode = "signin" }: { initialMode?: AuthMode })
       router.push(safeNext);
       return;
     }
-    router.push("/dashboard");
+    router.push("/");
   };
 
   const switchMode = (nextMode: AuthMode) => {
@@ -119,7 +119,7 @@ export function AuthView({ initialMode = "signin" }: { initialMode?: AuthMode })
         "Your account has been created!"
       )
     );
-    router.push("/dashboard");
+    router.push("/");
   };
 
   const handleQuickLogin = (role: "admin" | "customer") => {
@@ -185,11 +185,7 @@ export function AuthView({ initialMode = "signin" }: { initialMode?: AuthMode })
               onClick={() => navigateAfterLogin(user.role)}
               className="h-10 px-4 text-xs font-semibold"
             >
-              <span>
-                {user.role === "admin"
-                  ? t("হোম পাতায় যান", "Go to Home")
-                  : t("ড্যাশবোর্ডে যান", "Go to Dashboard")}
-              </span>
+              <span>{t("ড্যাশবোর্ডে যান", "Go to Dashboard")}</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
             <Button
@@ -497,8 +493,8 @@ export function AuthView({ initialMode = "signin" }: { initialMode?: AuthMode })
               </div>
               <p className="text-xs leading-relaxed text-slate-600">
                 {t(
-                  "সাধারণ গ্রাহক ফিল্ড পোর্টাল (যাচাইকৃত ঋণগ্রহীতা তালিকা) দেখতে পান না। অ্যাডমিন হিসেবে ঢুকলে ফিল্ড পোর্টালসহ পুরো সিস্টেম দেখতে পাবেন।",
-                  "Regular customers cannot view the Field Portal (Verified Borrower Lead Dashboard). Signing in as Admin unlocks all features."
+                  "সাধারণ গ্রাহক ফিল্ড কো-অর্ডিনেটর পোর্টাল (লোনের চাহিদা ও মাসিক গ্রাফ বিশ্লেষণ) দেখতে পান না। অ্যাডমিন হিসেবে ঢুকলে গ্রাহকের ব্যক্তিগত তথ্য গোপন রেখেই সব গ্রাফ দেখতে পাবেন।",
+                  "Regular customers cannot view the Field Coordinator Portal (Loan Demand & Monthly Trend Graphs). Signing in as Admin unlocks the analytics view while keeping customer data hidden."
                 )}
               </p>
               <div className="rounded-lg bg-slate-50 px-4 py-3 text-xs space-y-1 font-mono text-slate-800">
@@ -548,8 +544,8 @@ export function AuthView({ initialMode = "signin" }: { initialMode?: AuthMode })
               </div>
               <p className="text-xs leading-relaxed text-slate-600">
                 {t(
-                  "গ্রাহক অ্যাকাউন্টে AI লোন উপদেষ্টা, কিস্তি ও যোগ্যতা, তুলনা ও আবেদন খোলা থাকে—কিন্তু ফিল্ড পোর্টাল লুকানো থাকে।",
-                  "Customer accounts see AI Advisor, EMI & Eligibility, Compare, and Apply—with the Field Portal hidden."
+                  "গ্রাহক অ্যাকাউন্টে ড্যাশবোর্ড, AI লোন উপদেষ্টা, কিস্তি ও যোগ্যতা, আবেদন ও আমার রিপোর্ট খোলা থাকে—কিন্তু ফিল্ড পোর্টাল লুকানো থাকে।",
+                  "Customer accounts see Dashboard, AI Advisor, EMI & Eligibility, Apply, and My Reports—with the Field Portal hidden."
                 )}
               </p>
               <div className="rounded-lg bg-slate-50 px-4 py-3 text-xs space-y-1 font-mono text-slate-800">

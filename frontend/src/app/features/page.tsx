@@ -6,7 +6,7 @@ import {
   ArrowRight,
   Calculator,
   ClipboardCheck,
-  GitCompareArrows,
+  FileWarning,
   Lock,
   MessageSquareText,
   ShieldCheck,
@@ -62,53 +62,53 @@ const FEATURES_LIST: FeatureGuideItem[] = [
   },
   {
     index: "02",
-    href: "/dashboard",
+    href: "/",
     icon: Calculator,
     audienceBn: "সবার জন্য · গ্রাহক ও অ্যাডমিন",
     audienceEn: "All Users · Customer & Admin",
-    titleBn: "লোন কিস্তি ও যোগ্যতা হিসাব",
-    titleEn: "Loan EMI & Eligibility Calculator",
+    titleBn: "ড্যাশবোর্ড — উপযুক্ত ১–৩টি প্রতিষ্ঠান ও এক নজরে হিসাব",
+    titleEn: "Dashboard — Top 1–3 Institutions & Overview Table",
     purposeBn:
-      "মাসে কত টাকা কিস্তি পড়বে, আপনার আয়ের সাথে মানাবে কিনা এবং কী কী কাগজ হাতে আছে—তিনটি সহজ ধাপে দেখে নিন।",
+      "আপনার তথ্যের সাথে মিলিয়ে সেরা ১–৩টি ব্যাংক ও এনজিও কার্ড, AI উপদেষ্টার প্রস্তাবিত লোন এবং নিচে সম্পূর্ণ কিস্তি, সুদ ও কাগজের হিসাব একসাথে দেখুন।",
     purposeEn:
-      "Three-step workflow calculating monthly EMI, affordability, and document readiness across verified schemes.",
+      "View your top 1–3 matching bank & NGO cards, AI Advisor suggestions, and the full side-by-side repayment & document matrix on one screen.",
     stepsBn: [
-      "ধাপ ১ (আপনার তথ্য): নিজের ভাষায় লিখে অথবা সরাসরি ব্যবসা, মাসিক আয়, লোনের টাকা ও মেয়াদ ঠিক করে 'নিশ্চিত করুন ও লোন খুঁজুন' চাপুন।",
-      "ধাপ ২ (কাগজপত্র যাচাই): NID, ট্রেড লাইসেন্স বা ব্যাংক স্টেটমেন্ট আছে কিনা 'আছে / নেই / জানি না' দিয়ে জানান।",
-      "ধাপ ৩ (লোন পরামর্শ): উপযুক্ত ব্যাংক ও এনজিও স্কিম দেখুন, ২–৩টি বেছে তুলনা করুন বা আবেদনে এগিয়ে যান।",
+      "প্রতিটি কার্ডে মাসিক কিস্তি, সুদের হার, মোট পরিশোধ এবং কী কী কাগজ লাগবে তা স্পষ্টভাবে দেখা যায়।",
+      "নিচের টেবিলে সব প্রতিষ্ঠানের বার্ষিক সুদ, কিস্তি, মোট সুদ, আয়ের চাপ ও বাকি কাগজের পার্থক্য এক নজরে দেখুন।",
+      "যেকোনো প্রতিষ্ঠান বেছে নিয়ে সরাসরি 'আমাকে ফোন করতে বলুন' দিয়ে পরের ধাপে যান।",
     ],
     stepsEn: [
-      "Step 1 (Your Profile): Autofill from natural text or set business type, income, amount, and tenure, then confirm.",
-      "Step 2 (Document Check): Answer quick Yes/No/Unsure prompts for NID, Trade License, and statements.",
-      "Step 3 (Loan Matches): Review ranked schemes, pick 2–3 to compare side by side, or proceed to apply.",
+      "Inspect monthly EMI, annual rate, total payable, and required documents on each bank card.",
+      "Review the full matrix table directly underneath for lowest total cost and income burden.",
+      "Select one or more institutions and request a callback or print a branch summary.",
     ],
-    ctaBn: "কিস্তি ও যোগ্যতা দেখুন",
-    ctaEn: "Open EMI & Eligibility",
+    ctaBn: "ড্যাশবোর্ড খুলুন",
+    ctaEn: "Open Dashboard",
   },
   {
     index: "03",
-    href: "/compare",
-    icon: GitCompareArrows,
+    href: "/eligibility",
+    icon: ClipboardCheck,
     audienceBn: "সবার জন্য · গ্রাহক ও অ্যাডমিন",
     audienceEn: "All Users · Customer & Admin",
-    titleBn: "পাশাপাশি লোন তুলনা",
-    titleEn: "Side-by-Side Loan Comparison",
+    titleBn: "কিস্তি ও যোগ্যতা — নিজের তথ্য ও কাগজপত্র ফিল্টার",
+    titleEn: "EMI & Eligibility — Profile & Document Filter",
     purposeBn:
-      "বেছে নেওয়া ২–৩টি ব্যাংক বা এনজিও লোনের সুদের হার, মাসিক কিস্তি, মোট খরচ ও বাকি কাগজপত্র এক টেবিলে মিলিয়ে দেখুন।",
+      "নিজের ব্যবসা, মাসিক আয়, লোনের পরিমাণ, মেয়াদ এবং কী কী কাগজ হাতে আছে তা ধাপে ধাপে বাছাই করে ড্যাশবোর্ডে সঠিক ফলাফল পান।",
     purposeEn:
-      "Compare annual interest rates, monthly EMI, total repayment, income burden, and missing documents across 2–3 schemes.",
+      "Filter by trade, monthly income, loan amount, tenure, and available documents before reviewing matched schemes on the Dashboard.",
     stepsBn: [
-      "ড্যাশবোর্ড থেকে ২–৩টি লোন বেছে 'তুলনা করুন' চাপুন অথবা ওপরের মেনু থেকে 'তুলনা' খুলুন।",
-      "কোন লোনে মোট খরচ সবচেয়ে কম আর কোনটিতে কাগজ কম লাগে, তা ওপরেই সারাংশে দেখতে পাবেন।",
-      "পছন্দের লোনের নিচে 'এটি বেছে নিন' বাটনে চাপ দিয়ে সরাসরি আবেদন পাতায় যান।",
+      "ধাপ ১ (আপনার তথ্য): নিজের ভাষায় লিখে অথবা সরাসরি ব্যবসা, আয়, লোনের টাকা ও মেয়াদ ঠিক করে 'নিশ্চিত করুন ও লোন খুঁজুন' চাপুন।",
+      "ধাপ ২ (কাগজপত্র যাচাই): NID, ট্রেড লাইসেন্স বা ব্যাংক স্টেটমেন্ট আছে কিনা 'আছে / নেই / জানি না' দিয়ে জানান।",
+      "ধাপ ৩: 'ড্যাশবোর্ডে ফলাফল দেখুন' বাটনে চাপলেই বাছাইকৃত প্রতিষ্ঠানগুলো ড্যাশবোর্ডে চলে আসবে।",
     ],
     stepsEn: [
-      "Select 2–3 schemes from the dashboard or open Compare directly from the top navigation.",
-      "Read the instant summary highlighting lowest total cost and fewest missing documents.",
-      "Click 'Select' on any column to go straight to application.",
+      "Step 1 (Profile): Autofill from text or set business, income, amount, and tenure.",
+      "Step 2 (Documents): Answer quick Yes/No/Unsure prompts for NID, Trade License, and statements.",
+      "Step 3: Click 'View Results on Dashboard' to open your matched banks and full overview matrix.",
     ],
-    ctaBn: "তুলনা পাতা দেখুন",
-    ctaEn: "Open Comparison",
+    ctaBn: "কিস্তি ও যোগ্যতা দেখুন",
+    ctaEn: "Open EMI & Eligibility",
   },
   {
     index: "04",
@@ -135,6 +135,31 @@ const FEATURES_LIST: FeatureGuideItem[] = [
   },
   {
     index: "05",
+    href: "/reports",
+    icon: FileWarning,
+    audienceBn: "সবার জন্য · গ্রাহকের লোন রিপোর্ট",
+    audienceEn: "All Users · Loan Report & Re-Apply",
+    titleBn: "আমার লোন রিপোর্ট ও পুনরায় আবেদন",
+    titleEn: "My Loan Report & Re-Apply History",
+    purposeBn:
+      "আপনার আগের প্রতিটি লোন আবেদনের তথ্য, কিস্তির হিসাব ও সর্বশেষ অবস্থা দেখুন এবং প্রয়োজনে এক ক্লিকেই একই লোনের জন্য আবার ফর্ম পূরণ করুন।",
+    purposeEn:
+      "Review all your submitted loan applications and branch summaries, track live statuses, and re-fill the application form for the same loan anytime.",
+    stepsBn: [
+      "আগের প্রতিটি লোনের প্রতিষ্ঠান, পরিমাণ, কিস্তি, প্রস্তুতি ও অবস্থা (নতুন / যোগাযোগ হয়েছে / অনুমোদিত) এক নজরে দেখুন।",
+      "চাইলে 'রিপোর্ট প্রিন্ট' বাটন দিয়ে সম্পূর্ণ লোন রিপোর্ট প্রিন্ট বা সেভ করুন।",
+      "একই লোনে আবার আবেদন করতে চাইলে সংশ্লিষ্ট কার্ডের 'আবার এই লোনে ফর্ম পূরণ করুন' বাটনে চাপলেই আগের তথ্যসহ ফর্ম খুলে যাবে।",
+    ],
+    stepsEn: [
+      "View every submitted loan scheme, requested amount, estimated EMI, and live status (New / Contacted / Approved).",
+      "Print or save your complete loan report summary anytime.",
+      "Click 'Re-fill Form for This Loan' on any entry to open the pre-filled application form immediately.",
+    ],
+    ctaBn: "আমার লোন রিপোর্ট খুলুন",
+    ctaEn: "Open My Loan Report",
+  },
+  {
+    index: "06",
     href: "/signin",
     icon: UserCheck,
     audienceBn: "অ্যাকাউন্ট · গ্রাহক ও অ্যাডমিন",
@@ -142,9 +167,9 @@ const FEATURES_LIST: FeatureGuideItem[] = [
     titleBn: "সাইন ইন ও নতুন অ্যাকাউন্ট",
     titleEn: "Sign In & Account Registration",
     purposeBn:
-      "একই জায়গা থেকে নতুন গ্রাহক অ্যাকাউন্ট খোলা কিংবা সাইন ইন করা যায়। অ্যাডমিন হিসেবে ঢুকলে ফিল্ড পোর্টালসহ সব সুবিধা চালু হয়।",
+      "একই জায়গা থেকে নতুন গ্রাহক অ্যাকাউন্ট খোলা কিংবা সাইন ইন করা যায়। অ্যাডমিন হিসেবে ঢুকলে ফিল্ড পোর্টাল ও সব রিপোর্ট দেখার সুবিধা চালু হয়।",
     purposeEn:
-      "Sign in or register from one unified page. Customers see borrower tools only, while Admin unlocks the Field Portal.",
+      "Sign in or register with your email from one unified page. Customers see borrower tools only, while Admin unlocks the Field Portal and All Reports.",
     stepsBn: [
       "নতুন গ্রাহক হলে 'নতুন অ্যাকাউন্ট' ট্যাবে গিয়ে নাম, ইমেইল ও পাসওয়ার্ড দিয়ে অ্যাকাউন্ট খুলুন।",
       "অ্যাডমিন সুবিধা দেখতে 'সাইন ইন' পাতার ডান পাশের স্ট্যাটিক অ্যাডমিন বাটন দিয়ে সরাসরি ঢুকুন।",
@@ -157,30 +182,30 @@ const FEATURES_LIST: FeatureGuideItem[] = [
     ctaEn: "Open Sign In",
   },
   {
-    index: "06",
+    index: "07",
     href: "/lender",
     adminOnly: true,
     icon: ShieldCheck,
-    audienceBn: "শুধু অ্যাডমিনের জন্য · গ্রাহকের কাছে লুকানো",
-    audienceEn: "Admin Only · Hidden from Customers",
-    titleBn: "ফিল্ড পোর্টাল (যাচাইকৃত ঋণগ্রহীতা তালিকা)",
-    titleEn: "Field Portal (Verified Borrower Lead Dashboard)",
+    audienceBn: "শুধু ফিল্ড কোঅর্ডিনেটর / অ্যাডমিন",
+    audienceEn: "Field Coordinator / Admin Only",
+    titleBn: "ফিল্ড কোঅর্ডিনেটর অ্যানালিটিক্স — গ্রাফ ও চাহিদা",
+    titleEn: "Field Coordinator Analytics — Demand & Monthly Charts",
     purposeBn:
-      "ব্যাংক ও এনজিও মাঠকর্মীদের জন্য আগ্রহী উদ্যোক্তাদের তালিকা, কাগজপত্রের প্রস্তুতি ও আবেদনের অবস্থা দেখার অ্যাডমিন প্যানেল।",
+      "গ্রাহকের কোনো ব্যক্তিগত নাম, মোবাইল নম্বর বা একক তথ্য না দেখিয়ে শুধুমাত্র পাই ও বার চার্টের মাধ্যমে কোন ধরনের লোনের চাহিদা ও চলতি মাসের জনপ্রিয়তা সবচেয়ে বেশি তা দেখুন।",
     purposeEn:
-      "Restricted Admin console for bank/NGO field officers to filter consented borrower inquiries and update statuses.",
+      "Displays anonymized loan demand pie charts, scheme popularity bar graphs, and current-month trends while keeping all personal customer data strictly hidden.",
     stepsBn: [
-      "অ্যাডমিন হিসেবে সাইন ইন করলে ওপরের মেনুতে 'ফিল্ড পোর্টাল' দেখা যাবে।",
-      "প্রতিষ্ঠান, যোগাযোগের ধরন, জেলা বা নাম দিয়ে তালিকা থেকে সহজে খুঁজে নিন।",
-      "প্রতিটি আবেদনের অবস্থা (নতুন → যোগাযোগ হয়েছে → অনুমোদিত) বদলান; তালিকায় কখনোই ফোন নম্বর বা NID দেখানো হয় না।",
+      "অ্যাডমিন / ফিল্ড কোঅর্ডিনেটর হিসেবে সাইন ইন করলে ওপরের মেনুতে 'ফিল্ড পোর্টাল' দেখা যাবে।",
+      "পাই চার্টে ক্ষুদ্রঋণ, এসএমই, নারী উদ্যোক্তা ও কৃষি লোনের চাহিদার অনুপাত দেখুন।",
+      "বার গ্রাফে চলতি মাসে কোন স্কিম ও জেলায় চাহিদা সবচেয়ে বেশি তা বিশ্লেষণ করুন।",
     ],
     stepsEn: [
-      "Sign in as Admin to reveal 'Field Portal' in the navigation bar and unlock /lender.",
-      "Filter leads by institution, contact mode, status, or search query.",
-      "Update lead statuses (New → Contacted → Approved) directly; phone and NID are never shown in list views.",
+      "Sign in as Admin / Field Coordinator to unlock the Field Portal (/lender).",
+      "Inspect the Pie Chart for demand share across Microfinance, SME, Women Entrepreneur, and Agriculture loans.",
+      "Switch between Current Month and All Time to compare scheme popularity and anonymized regional demand.",
     ],
-    ctaBn: "ফিল্ড পোর্টাল খুলুন",
-    ctaEn: "Open Field Portal",
+    ctaBn: "অ্যানালিটিক্স পোর্টাল খুলুন",
+    ctaEn: "Open Analytics Portal",
   },
 ];
 
@@ -268,8 +293,8 @@ export default function FeaturesGuidePage() {
           </h2>
           <p className="text-xs leading-relaxed text-slate-600">
             {t(
-              "AI লোন উপদেষ্টা (/chat), কিস্তি ও যোগ্যতা (/dashboard), তুলনা (/compare) এবং আবেদন (/apply) ব্যবহার করতে পারেন। ফিল্ড পোর্টাল (/lender) গ্রাহকদের জন্য লুকানো থাকে।",
-              "Accesses AI Advisor (/chat), EMI & Eligibility (/dashboard), Compare (/compare), and Apply (/apply). The Field Portal (/lender) stays hidden."
+              "ড্যাশবোর্ড (/), AI লোন উপদেষ্টা (/chat), কিস্তি ও যোগ্যতা (/eligibility), আবেদন (/apply) ও নিজের রিপোর্ট (/reports) ব্যবহার করতে পারেন। ফিল্ড পোর্টাল (/lender) গ্রাহকদের জন্য লুকানো থাকে।",
+              "Accesses Dashboard (/), AI Advisor (/chat), EMI & Eligibility (/eligibility), Apply (/apply), and My Reports (/reports). The Field Portal (/lender) stays hidden."
             )}
           </p>
         </div>
@@ -280,8 +305,8 @@ export default function FeaturesGuidePage() {
           </h2>
           <p className="text-xs leading-relaxed text-slate-600">
             {t(
-              "গ্রাহকদের সব সুবিধার সাথে ফিল্ড পোর্টাল (/lender) চালু হয়। স্ট্যাটিক অ্যাডমিন লগইন: ",
-              "Unlocks all borrower workflows plus the Field Portal (/lender). Static Admin login: "
+              "ফিল্ড পোর্টাল (/lender)-এ গ্রাহকের ব্যক্তিগত তথ্য সম্পূর্ণ লুকানো রেখে পাই ও বার চার্টে লোনের চাহিদা ও চলতি মাসের জনপ্রিয়তা দেখা যায়। স্ট্যাটিক লগইন: ",
+              "Unlocks Field Coordinator Analytics (/lender) showing loan demand pie & bar charts with individual customer data strictly hidden. Static login: "
             )}
             <span className="font-mono font-semibold text-slate-900">
               {STATIC_ADMIN_CREDENTIALS.email} / {STATIC_ADMIN_CREDENTIALS.password}
